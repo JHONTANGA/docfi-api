@@ -1,0 +1,47 @@
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from django.contrib.auth import authenticate,get_user_model
+from rest_framework_simplejwt.tokens import RefreshToken
+
+class LoginAPIView(APIView):
+    def post(self, request, *args, **kwargs):
+        # Obtener datos de la petición
+        username = request.data.get('username')
+        password = request.data.get('password')
+
+        # Validar si se ingresaron datos en la petición
+        if not username or not password:
+            return Response(
+                {"detail": "Se requieren 'username' y 'password' para autenticarse"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Validar existencia del usuario en la base de datos
+        User = get_user_model()
+        try:
+            user = User.objects.get(username=username)
+        except User.DoesNotExist:
+            try:
+                user = User.objects.get(email=username)
+            except User.DoesNotExist:
+                try:
+                    user = User.objects.get(numero_documento=username)
+                except User.DoesNotExist:
+                    return Response(
+                        {"detail": "No se encontró una cuenta con el nombre de usuario o correo proporcionado"},
+                        status=status.HTTP_404_NOT_FOUND
+                    )
+
+        # Autentica al usuario con el backend personalizado
+        user = authenticate(request, username=username, password=password)
+
+        if user is not None:
+            # Genera y retorna el token JWT
+            refresh = RefreshToken.for_user(user)
+            return Response({
+                'refresh': str(refresh),
+                'access': str(refresh.access_token)
+            })
+        else:
+            return Response({"detail": "Credenciales incorrectas"}, status=status.HTTP_401_UNAUTHORIZED)
