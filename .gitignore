@@ -1,2 +1,5 @@
 ./env
 ./docfiApi/.env
+./apps/usuarios/migrations
+./apps/reportes/migrations
+./apps/documentos/migrations
