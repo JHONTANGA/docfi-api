@@ -1,0 +1,31 @@
+from rest_framework import serializers
+from apps.usuarios.models import Usuario
+
+class UsuarioRegisterSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, min_length=8)
+    confirm_password = serializers.CharField(write_only=True, min_length=8)
+
+    class Meta:
+        model = Usuario
+        fields = ['username', 'email', 'password', 'confirm_password', 'tipo_documento', 'numero_documento', 'telefono', 'direccion', 'fecha_nacimiento']
+
+    def validate(self, data):
+        # Verifica que las contraseñas coincidan
+        if data['password'] != data['confirm_password']:
+            raise serializers.ValidationError("Las contraseñas no coinciden.")
+        return data
+
+    def create(self, validated_data):
+        # Elimina `confirm_password` ya que no es necesario para crear el usuario
+        validated_data.pop('confirm_password')
+        user = Usuario.objects.create_user(
+            username=validated_data['username'],
+            email=validated_data['email'],
+            password=validated_data['password'],
+            tipo_documento=validated_data.get('tipo_documento', 'cc'),
+            numero_documento=validated_data.get('numero_documento'),
+            telefono=validated_data.get('telefono'),
+            direccion=validated_data.get('direccion'),
+            fecha_nacimiento=validated_data.get('fecha_nacimiento'),
+        )
+        return user
