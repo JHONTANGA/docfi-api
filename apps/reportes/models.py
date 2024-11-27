@@ -18,7 +18,7 @@ class Reporte(models.Model):
         blank=True,
         default=None
     )
-    tipo_documento = models.CharField(
+    estado = models.CharField(
         max_length=32,
         choices=[
             ('en_revision', 'En revisión'), 
