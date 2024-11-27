@@ -17,7 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 # Imports usuarios | sesiones
-from apps.usuarios.views import LoginAPIView, RegisterAPIView
+from apps.usuarios.views import LoginAPIView, RegisterAPIView, get_user_data
 # Imports documentos
 from routers.documentosRouter import documento_router
 # Imports Reportes
@@ -28,6 +28,7 @@ urlpatterns = [
     # Sesiones
     path('api/login/', LoginAPIView.as_view(), name='login'),
     path('api/register/', RegisterAPIView.as_view(), name='register'),
+    path('api/me/', get_user_data, name='me'),
     # Documentos
     path('api/', include(documento_router.urls)),
     # Reportes de documentos

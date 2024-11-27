@@ -18,8 +18,17 @@ class Reporte(models.Model):
         blank=True,
         default=None
     )
-    estado=models.CharField(
-        max_length=16
+    tipo_documento = models.CharField(
+        max_length=32,
+        choices=[
+            ('en_revision', 'En revisión'), 
+            ('aprobado', 'Aprobado'), 
+            ('no_aprobado', 'No Aprobado'),
+            ('identidad_confirmada', 'Identidad Confirmada'),
+            ('entregado', 'Entregado'),
+            ('archivado', 'Archivado'), 
+        ],
+        default='en_revision'
     )
     id_documento=models.ForeignKey(
         Documento,
