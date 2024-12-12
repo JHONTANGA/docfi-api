@@ -7,7 +7,7 @@ class UsuarioRegisterSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Usuario
-        fields = ['username', 'email', 'password', 'confirm_password', 'tipo_documento', 'numero_documento', 'telefono', 'direccion', 'fecha_nacimiento']
+        fields = ['username', 'email', 'password', 'confirm_password', 'first_name', 'last_name','tipo_documento', 'numero_documento', 'telefono', 'direccion', 'fecha_nacimiento','tipo_usuario','is_staff']
 
     def validate(self, data):
         # Verifica que las contraseñas coincidan
@@ -22,10 +22,14 @@ class UsuarioRegisterSerializer(serializers.ModelSerializer):
             username=validated_data['username'],
             email=validated_data['email'],
             password=validated_data['password'],
+            first_name=validated_data['first_name'],
+            last_name=validated_data['last_name'],
             tipo_documento=validated_data.get('tipo_documento', 'cc'),
             numero_documento=validated_data.get('numero_documento'),
             telefono=validated_data.get('telefono'),
             direccion=validated_data.get('direccion'),
             fecha_nacimiento=validated_data.get('fecha_nacimiento'),
+            tipo_usuario=validated_data.get('tipo_usuario','usuario'),
+            is_staff=validated_data.get('is_staff',0)
         )
         return user
