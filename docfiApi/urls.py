@@ -22,6 +22,7 @@ from apps.usuarios.views import LoginAPIView, RegisterAPIView, get_user_data
 from routers.documentosRouter import documento_router
 # Imports Reportes
 from routers.reportesRouter import reporte_router
+from apps.reportes.views import cambiarEstadoReporteView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -30,7 +31,8 @@ urlpatterns = [
     path('api/register/', RegisterAPIView.as_view(), name='register'),
     path('api/me/', get_user_data, name='me'),
     # Documentos
-    path('api/', include(documento_router.urls)),
+    path('api/', include(documento_router.urls), name='documento'),
     # Reportes de documentos
-    path('api/', include(reporte_router.urls))
+    path('api/', include(reporte_router.urls), name='reporte'),
+    path('api/reporte/estado/<int:idReporte>/<str:estado>', cambiarEstadoReporteView, name='cambiar-estado-reporte')
 ]

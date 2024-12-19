@@ -4,4 +4,4 @@ from apps.documentos.models import Documento
 class DocumentoSerializer(ModelSerializer):
     class Meta:
         model = Documento
-        fields = ['__all__']
+        fields = '__all__'

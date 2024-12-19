@@ -1,7 +1,12 @@
-from rest_framework.serializers import ModelSerializer
+from rest_framework.serializers import ModelSerializer, Serializer
 from apps.reportes.models import Reporte
 
 class ReporteSerializer(ModelSerializer):
     class Meta:
         model = Reporte
-        fields = ['__all__']
+        fields = '__all__'
+
+class CambiarEstadoReporteSerializer(ModelSerializer):
+    class Meta:
+        model = Reporte
+        fields = ['estado']
