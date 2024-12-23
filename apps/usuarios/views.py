@@ -3,10 +3,11 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.contrib.auth import authenticate,get_user_model
 from rest_framework_simplejwt.tokens import RefreshToken
-from apps.usuarios.serializers import UsuarioRegisterSerializer
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, IsAdminUser
+from apps.usuarios.serializers import UsuarioRegisterSerializer, UsuarioEstadoSerializer
+from apps.usuarios.models import Usuario
 
 class LoginAPIView(APIView):
     def post(self, request, *args, **kwargs):
@@ -69,3 +70,34 @@ def get_user_data(request):
             'email': user.email
         })
     return Response({'message': 'No autenticado'}, status=401)
+
+# Activar Usuario
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated, IsAdminUser])
+def activarUsuarioView(self, **kwargs):
+    # Obtener Argumentos de la petición
+    idUsuario = kwargs.get('idUsuario')
+    try:
+        usuario = Usuario.objects.get(id=idUsuario)
+    except Usuario.DoesNotExist:
+        return Response({"Detail": "Usuario no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+    
+    usuario.is_active = True
+    usuario.save()
+    return Response({"Message": "Usuario activado"}, status=status.HTTP_200_OK)
+
+# Desactivar Usuario
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated, IsAdminUser])
+def desactivarUsuarioView(self, **kwargs):
+    # Obtener Argumentos de la petición
+    idUsuario = kwargs.get('idUsuario')
+    try:
+        usuario = Usuario.objects.get(id=idUsuario)
+    except Usuario.DoesNotExist:
+        return Response({"Detail": "Usuario no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        
+    usuario.is_active = False
+    usuario.save()
+    return Response({"Message": "Usuario desactivado"}, status=status.HTTP_200_OK)
+    

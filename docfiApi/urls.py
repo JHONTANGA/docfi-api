@@ -17,7 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 # Imports usuarios | sesiones
-from apps.usuarios.views import LoginAPIView, RegisterAPIView, get_user_data
+from apps.usuarios.views import LoginAPIView, RegisterAPIView, get_user_data, activarUsuarioView, desactivarUsuarioView
 # Imports documentos
 from routers.documentosRouter import documento_router
 # Imports Reportes
@@ -25,7 +25,11 @@ from routers.reportesRouter import reporte_router
 from apps.reportes.views import cambiarEstadoReporteView
 
 urlpatterns = [
+    # Django admin
     path('admin/', admin.site.urls),
+    # Usuarios
+    path('api/usuario/activar/<int:idUsuario>/', activarUsuarioView, name='activar-usuario'),
+    path('api/usuario/desactivar/<int:idUsuario>/', desactivarUsuarioView, name='desactivar-usuario'),
     # Sesiones
     path('api/login/', LoginAPIView.as_view(), name='login'),
     path('api/register/', RegisterAPIView.as_view(), name='register'),

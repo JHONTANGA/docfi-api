@@ -17,9 +17,15 @@ class Usuario(AbstractUser):
         choices=[('usuario', 'Usuario'), ('admin', 'Administrador'), ('soporte', 'Soporte')],
         default='usuario',
     )
-    activo = models.BooleanField(
-        default=True
-    )
+
+    
+    #def save(self, *args, **kwargs):
+    #    # Actualiza los campos is_staff e is_superuser basados en tipo_usuario
+    #    if self.tipo_usuario == 'admin':
+    #        self.is_staff = True
+    #    else:
+    #        self.is_staff = False
+    #    super().save(*args, **kwargs)
 
     def __str__(self):
         return self.first_name

@@ -33,3 +33,8 @@ class UsuarioRegisterSerializer(serializers.ModelSerializer):
             is_staff=validated_data.get('is_staff',0)
         )
         return user
+
+class UsuarioEstadoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Usuario
+        fields = ['is_active']
