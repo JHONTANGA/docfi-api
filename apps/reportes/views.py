@@ -65,21 +65,17 @@ def listadoReportesView(request, **kwargs):
     previousPage = 1
     numdoc = request.GET.get('numero_documento', '')
 
-    # Si se especifica un número de documento, filtrar por el documento relacionado
-    if numdoc:
-        # Filtrar Documento por número de documento, debe terminar con las cifras proporcionadas
-        documento = Documento.objects.filter(numero_documento__endswith=numdoc)
-
-        if documento:  # Si se encuentra el documento
-            print('Documento encontrado')
-            # Filtrar Reporte que tenga este id_documento
-            reporte = Reporte.objects.filter(estado="aprobado", id_documento=documento.id)
-        else:
-            print('Documento no encontrado')
-            reporte = Reporte.objects.none()  # Si no hay documento, devolver un queryset vacío
-    else:
-        # Si no se proporciona número de documento, simplemente filtrar los reportes aprobados
+    if numdoc == '':
         reporte = Reporte.objects.filter(estado="aprobado")
+    else:
+        # Obtener todos los documentos que coinciden con el número de documento
+        documentos = Documento.objects.filter(numero_documento__icontains=numdoc)
+        
+        # Si hay documentos encontrados, obtener sus ids
+        documento_ids = [documento.id for documento in documentos]
+
+        # Filtrar los reportes por estado "aprobado" y el id del documento
+        reporte = Reporte.objects.filter(estado="aprobado", id_documento__in=documento_ids)
 
     # Paginación
     page = request.GET.get('page', 1)
