@@ -22,14 +22,26 @@ from apps.usuarios.views import LoginAPIView, RegisterAPIView, get_user_data, ac
 from routers.documentosRouter import documento_router
 # Imports Reportes
 from routers.reportesRouter import reporte_router
-from apps.reportes.views import cambiarEstadoReporteView
+from apps.reportes.views import cambiarEstadoReporteView, listadoReportesView
+
+# Sub-Rutas de usuarios
+usuario_patterns = [
+    path('activar/<int:idUsuario>/', activarUsuarioView, name='activar-usuario'),
+    path('desactivar/<int:idUsuario>/', desactivarUsuarioView, name='desactivar-usuario'),
+]
+
+# Sub-Rutas de reportes
+reporte_patterns = [
+    path('listado/', listadoReportesView, name='listado-reportes'),
+    path('estado/<int:idReporte>/<str:estado>/', cambiarEstadoReporteView, name='cambiar-estado-reporte'),
+]
+
 
 urlpatterns = [
     # Django admin
     path('admin/', admin.site.urls),
     # Usuarios
-    path('api/usuario/activar/<int:idUsuario>/', activarUsuarioView, name='activar-usuario'),
-    path('api/usuario/desactivar/<int:idUsuario>/', desactivarUsuarioView, name='desactivar-usuario'),
+    path('api/usuario/', include((usuario_patterns, 'usuarios'))),
     # Sesiones
     path('api/login/', LoginAPIView.as_view(), name='login'),
     path('api/register/', RegisterAPIView.as_view(), name='register'),
@@ -37,6 +49,5 @@ urlpatterns = [
     # Documentos
     path('api/', include(documento_router.urls), name='documento'),
     # Reportes de documentos
-    path('api/', include(reporte_router.urls), name='reporte'),
-    path('api/reporte/estado/<int:idReporte>/<str:estado>', cambiarEstadoReporteView, name='cambiar-estado-reporte')
+    path('api/reporte/', include((reporte_patterns + reporte_router.urls, 'reportes'))),
 ]
