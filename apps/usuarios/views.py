@@ -58,7 +58,8 @@ class RegisterAPIView(APIView):
             user = serializer.save()
             return Response({"message": "Usuario registrado exitosamente."}, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
+
+# Obtener Información De la cuenta autenticada  
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def get_user_data(request):
@@ -68,8 +69,27 @@ def get_user_data(request):
             'id': user.id,
             'username': user.username,
             'email': user.email
-        })
+        }, status=status.HTTP_200_OK)
     return Response({'message': 'No autenticado'}, status=401)
+
+# Obtener datos por ID
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def obtenerUsuarioID(self, **kwargs):
+    # Obtener Argumentos de la petición
+    idUsuario = kwargs.get('idUsuario')
+
+    try:
+        usuario = Usuario.objects.get(id=idUsuario)
+    except Usuario.DoesNotExist:
+        return Response({"Detail": "Usuario no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+    
+    return Response({
+        "first_name": usuario.first_name,
+        "last_name": usuario.last_name,
+        "telefono": usuario.telefono,
+        "correo": usuario.email
+    }, status=status.HTTP_200_OK)
 
 # Activar Usuario
 @api_view(['PATCH'])
