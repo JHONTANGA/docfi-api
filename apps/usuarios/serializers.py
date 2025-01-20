@@ -43,3 +43,8 @@ class CambiarRolUsuarioSerializer(serializers.ModelSerializer):
     class Meta:
         model = Usuario
         fields = ['tipo_usuario']
+
+class ActualizarUsuarioSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Usuario
+        fields = ['first_name', 'last_name', 'telefono', 'direccion', 'email']

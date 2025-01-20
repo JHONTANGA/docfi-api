@@ -6,7 +6,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
-from apps.usuarios.serializers import UsuarioRegisterSerializer, UsuarioEstadoSerializer, CambiarRolUsuarioSerializer
+from apps.usuarios.serializers import UsuarioRegisterSerializer, UsuarioEstadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer
 from apps.usuarios.models import Usuario
 
 class LoginAPIView(APIView):
@@ -88,7 +88,7 @@ def obtenerUsuarioID(self, **kwargs):
         "first_name": usuario.first_name,
         "last_name": usuario.last_name,
         "telefono": usuario.telefono,
-        "correo": usuario.email
+        "email": usuario.email
     }, status=status.HTTP_200_OK)
 
 # Activar Usuario
@@ -153,4 +153,26 @@ def cambiarRolUsuarioView(self, **kwargs):
                 return Response({"message": "Tipo de usuario actualizado a: admin"},status=status.HTTP_200_OK)
             case _:
                 return Response({"detail": "Tipo de usuario no valido, Opciones: usuario, soporte, admin"},status=status.HTTP_400_BAD_REQUEST)
+    return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+
+# Vista para actualizar información basica de un usuario
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def actualizarUsuarioView(request, **kwargs):
+    # Obtener Argumentos de la petición
+    idUsuario = kwargs.get('idUsuario')
+    data = request.data
+
+    # Consultar usuario
+    try:
+        usuario = Usuario.objects.get(id=idUsuario)
+    except Usuario.DoesNotExist:
+        return Response({"detail": "No se ha encontrado un usuario con este id"},status=status.HTTP_404_NOT_FOUND)
+    
+    serializer = ActualizarUsuarioSerializer(usuario, data=data, partial=True)
+    
+    if serializer.is_valid():
+        serializer.save()
+        return Response({"message": "Datos del usuario actualizados"},status=status.HTTP_200_OK)
+            
     return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
