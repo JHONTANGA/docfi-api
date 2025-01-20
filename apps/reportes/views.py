@@ -27,8 +27,11 @@ def cambiarEstadoReporteView(self, **kwargs):
     # Obtener Argumentos de la petición
     idReporte = kwargs.get('idReporte')
     estado = kwargs.get('estado')
-
-    reporte = Reporte.objects.get(id=idReporte)
+    try:
+        reporte = Reporte.objects.get(id=idReporte)
+    except Reporte.DoesNotExist:
+        return Response({"detail": "No se ha encontrado un reporte con este id"},status=status.HTTP_404_NOT_FOUND)
+    
     serializer = CambiarEstadoReporteSerializer(reporte, data={"estado": estado}, partial=True)
     
     if serializer.is_valid():

@@ -6,7 +6,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
-from apps.usuarios.serializers import UsuarioRegisterSerializer, UsuarioEstadoSerializer
+from apps.usuarios.serializers import UsuarioRegisterSerializer, UsuarioEstadoSerializer, CambiarRolUsuarioSerializer
 from apps.usuarios.models import Usuario
 
 class LoginAPIView(APIView):
@@ -100,4 +100,37 @@ def desactivarUsuarioView(self, **kwargs):
     usuario.is_active = False
     usuario.save()
     return Response({"Message": "Usuario desactivado"}, status=status.HTTP_200_OK)
+
+# Cambiar Rol del usuario por parte de Administradores
+# Recibe ID del usuario y el rol como string
+# Roles: usuario, soporte, admin
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated, IsAdminUser])
+def cambiarRolUsuarioView(self, **kwargs):
+    # Obtener Argumentos de la petición
+    idUsuario = kwargs.get('idUsuario')
+    rol = kwargs.get('rol')
+
+    # Consultar usuario
+    try:
+        usuario = Usuario.objects.get(id=idUsuario)
+    except Usuario.DoesNotExist:
+        return Response({"detail": "No se ha encontrado un usuario con este id"},status=status.HTTP_404_NOT_FOUND)
     
+    serializer = CambiarRolUsuarioSerializer(usuario, data={"tipo_usuario": rol}, partial=True)
+    
+    if serializer.is_valid():
+        # Validar tipo de usuario recibido en los argumentos de la petición
+        match rol:
+            case "usuario":
+                serializer.save()
+                return Response({"message": "Tipo de usuario actualizado a: usuario"},status=status.HTTP_200_OK)
+            case "soporte":
+                serializer.save()
+                return Response({"message": "Tipo de usuario actualizado a: soporte"},status=status.HTTP_200_OK)
+            case "admin":
+                serializer.save()
+                return Response({"message": "Tipo de usuario actualizado a: admin"},status=status.HTTP_200_OK)
+            case _:
+                return Response({"detail": "Tipo de usuario no valido, Opciones: usuario, soporte, admin"},status=status.HTTP_400_BAD_REQUEST)
+    return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
