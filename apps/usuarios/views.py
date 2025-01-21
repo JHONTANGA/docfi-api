@@ -2,11 +2,13 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from django.contrib.auth import authenticate,get_user_model
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from django.db.models import Q
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
-from apps.usuarios.serializers import UsuarioRegisterSerializer, UsuarioEstadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer
+from apps.usuarios.serializers import UsuarioRegisterSerializer, UsuarioListadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer
 from apps.usuarios.models import Usuario
 
 class LoginAPIView(APIView):
@@ -91,6 +93,46 @@ def obtenerUsuarioID(self, **kwargs):
         "email": usuario.email
     }, status=status.HTTP_200_OK)
 
+# Obtener listado de usuarios + busqueda
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, IsAdminUser])
+def listadoUsuariosView(request, **kwargs):
+    data = []
+    nextPage = 1
+    previousPage = 1
+    nombre = request.GET.get('nombre', '')
+
+    if nombre == '':
+        usuarios = Usuario.objects.filter()
+    else:
+        # Filtrar los usuarios por nombre ingresado en busqueda, buscar coincidencias por Nombre o Apellido
+        usuarios = Usuario.objects.filter(Q(first_name__icontains=nombre) | Q(last_name__icontains=nombre))
+
+    # Paginación
+    page = request.GET.get('page', 1)
+    paginator = Paginator(usuarios, 10)
+    try:
+        data = paginator.page(page)
+    except PageNotAnInteger:
+        data = paginator.page(1)
+    except EmptyPage:
+        data = paginator.page(paginator.num_pages)
+
+    serializer = UsuarioListadoSerializer(data, context={'request': request}, many=True)
+
+    if data.has_next():
+        nextPage = data.next_page_number()
+    if data.has_previous():
+        previousPage = data.previous_page_number()
+
+    return Response({
+        'data': serializer.data,
+        'count': paginator.count,
+        'numpages': paginator.num_pages,
+        'nextlink': 'usuario/listado/?nombre=' + nombre + '&page=' + str(nextPage),
+        'prevlink': 'usuario/listado/?nombre=' + nombre + '&page=' + str(previousPage)
+    })
+
 # Activar Usuario
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated, IsAdminUser])
@@ -161,7 +203,6 @@ def cambiarRolUsuarioView(self, **kwargs):
 def actualizarUsuarioView(request, **kwargs):
     # Obtener Argumentos de la petición
     idUsuario = kwargs.get('idUsuario')
-    data = request.data
 
     # Consultar usuario
     try:
@@ -169,7 +210,7 @@ def actualizarUsuarioView(request, **kwargs):
     except Usuario.DoesNotExist:
         return Response({"detail": "No se ha encontrado un usuario con este id"},status=status.HTTP_404_NOT_FOUND)
     
-    serializer = ActualizarUsuarioSerializer(usuario, data=data, partial=True)
+    serializer = ActualizarUsuarioSerializer(usuario, data=request.data, partial=True)
     
     if serializer.is_valid():
         serializer.save()

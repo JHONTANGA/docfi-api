@@ -29,3 +29,5 @@ class Usuario(AbstractUser):
 
     def __str__(self):
         return self.first_name
+    class Meta:
+        ordering = ['id']

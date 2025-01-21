@@ -2,7 +2,7 @@ from django.shortcuts import render
 from django.db.models import Q
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from apps.reportes.models import Reporte
-from apps.reportes.serializers import ReporteSerializer, CambiarEstadoReporteSerializer
+from apps.reportes.serializers import ReporteSerializer, CambiarEstadoReporteSerializer, ActualizarReporteSerializer
 from apps.documentos.models import Documento
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
@@ -125,6 +125,24 @@ def listadoReportesView(request, **kwargs):
         'data': reportes_con_documento,
         'count': paginator.count,
         'numpages': paginator.num_pages,
-        'nextlink': 'articulo/?numero_documento=' + numdoc + '&page=' + str(nextPage),
-        'prevlink': 'articulo/?numero_documento=' + numdoc + '&page=' + str(previousPage)
+        'nextlink': 'reporte/listado/?numero_documento=' + numdoc + '&page=' + str(nextPage),
+        'prevlink': 'reporte/listado/?numero_documento=' + numdoc + '&page=' + str(previousPage)
     })
+
+# Modificar / actualizar reporte
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def actualizarReporteView(request,**kwargs):
+    # Obtener Argumentos de la petición
+    idReporte = kwargs.get('idReporte')
+    try:
+        reporte = Reporte.objects.get(id=idReporte)
+    except Reporte.DoesNotExist:
+        return Response({"detail": "No se ha encontrado un reporte con este id"},status=status.HTTP_404_NOT_FOUND)
+    
+    serializer = ActualizarReporteSerializer(reporte, data=request.data, partial=True)
+    
+    if serializer.is_valid():
+        serializer.save()
+        return Response({"message": "Datos del reporte actualizados"},status=status.HTTP_200_OK)
+    return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)

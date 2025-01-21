@@ -34,3 +34,6 @@ class Reporte(models.Model):
         Documento,
         on_delete=models.DO_NOTHING
     )
+
+    class Meta:
+        ordering = ['fecha_reporte']
