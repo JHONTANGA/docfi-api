@@ -129,6 +129,44 @@ def listadoReportesView(request, **kwargs):
         'prevlink': 'reporte/listado/?numero_documento=' + numdoc + '&page=' + str(previousPage)
     })
 
+# Obtener reporte individual con id
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, IsAdminUser])
+def obtenerReporteView(request, **kwargs):
+    # Obtener reporte
+    idReporte = kwargs.get('idReporte','')
+    reporte = Reporte.objects.get(id=idReporte)
+
+    # Incluir los datos del Documento en la respuesta
+    reporte_con_documento = []
+  
+    # Obtener los campos del Documento relacionado a través de la clave foránea
+    documento_data = reporte.id_documento.numero_documento  # Obtener el número de documento completo
+    longitud_documento = len(documento_data)  # Longitud del número de documento
+
+    # Reemplazar los primeros caracteres con asteriscos y dejar las últimas 3 cifras
+    if longitud_documento > 3:
+        documento_censurado = '*' * (longitud_documento - 3) + documento_data[-3:]
+    else:
+        documento_censurado = documento_data  # Si el número tiene menos de 3 cifras, mostrar completo
+
+    documento_data = {
+        'tipo_documento': reporte.id_documento.tipo_documento,
+        'numero_documento': documento_censurado,
+        'nombre_propietario': reporte.id_documento.nombre_propietario,
+    }
+
+    # Serializar el reporte y agregar el Documento relacionado
+    reporte_data = ReporteSerializer(reporte, context={'request': request}).data
+    reporte_data['documento'] = documento_data  # Agregar la información del Documento al reporte
+
+    reporte_con_documento.append(reporte_data)
+
+    return Response({
+        'data': reporte_con_documento,
+    })
+
+
 # Modificar / actualizar reporte
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated])

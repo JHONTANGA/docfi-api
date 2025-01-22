@@ -22,7 +22,7 @@ from apps.usuarios.views import LoginAPIView, RegisterAPIView, listadoUsuariosVi
 from routers.documentosRouter import documento_router
 # Imports Reportes
 from routers.reportesRouter import reporte_router
-from apps.reportes.views import cambiarEstadoReporteView, listadoReportesView, actualizarReporteView
+from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, listadoReportesView, actualizarReporteView
 
 # Sub-Rutas de usuarios
 usuario_patterns = [
@@ -36,6 +36,7 @@ usuario_patterns = [
 
 # Sub-Rutas de reportes
 reporte_patterns = [
+    path('<int:idReporte>/', obtenerReporteView, name='obtener-reporte'),
     path('listado/', listadoReportesView, name='listado-reportes'),
     path('actualizar/<int:idReporte>/', actualizarReporteView, name='actualizar-reporte'),
     path('estado/<int:idReporte>/<str:estado>/', cambiarEstadoReporteView, name='cambiar-estado-reporte'),
