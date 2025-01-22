@@ -11,7 +11,7 @@ class Reporte(models.Model):
     fecha_reporte=models.DateTimeField()
     ubicacion_perdida=models.CharField(
         max_length=256
-    )
+    ) 
     detalle_reporte=models.CharField(
         max_length=528,
         null=True,
@@ -34,3 +34,5 @@ class Reporte(models.Model):
         Documento,
         on_delete=models.DO_NOTHING
     )
+
+    

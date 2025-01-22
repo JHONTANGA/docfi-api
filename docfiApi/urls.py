@@ -16,6 +16,9 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.conf import settings
+from django.conf.urls.static import static
+
 # Imports usuarios | sesiones
 from apps.usuarios.views import LoginAPIView, RegisterAPIView, get_user_data, activarUsuarioView, desactivarUsuarioView
 # Imports documentos
@@ -23,6 +26,10 @@ from routers.documentosRouter import documento_router
 # Imports Reportes
 from routers.reportesRouter import reporte_router
 from apps.reportes.views import cambiarEstadoReporteView
+# Import pqrs
+from routers.pqrsRouter import pqrs_router 
+# Import ticket
+from routers.ticketRouter import ticket_router 
 
 urlpatterns = [
     # Django admin
@@ -38,5 +45,11 @@ urlpatterns = [
     path('api/', include(documento_router.urls), name='documento'),
     # Reportes de documentos
     path('api/', include(reporte_router.urls), name='reporte'),
-    path('api/reporte/estado/<int:idReporte>/<str:estado>', cambiarEstadoReporteView, name='cambiar-estado-reporte')
+    path('api/reporte/estado/<int:idReporte>/<str:estado>', cambiarEstadoReporteView, name='cambiar-estado-reporte'),
+    # pqrs
+    path('api/',include(pqrs_router.urls),name ='pqrs'),
+    # ticket
+    path('api/',include(ticket_router.urls),name ='ticket')
 ]
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
