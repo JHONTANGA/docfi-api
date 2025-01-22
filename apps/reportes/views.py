@@ -139,7 +139,7 @@ def obtenerReporteView(request, **kwargs):
 
     # Incluir los datos del Documento en la respuesta
     reporte_con_documento = []
-  
+    # asd
     # Obtener los campos del Documento relacionado a través de la clave foránea
     documento_data = reporte.id_documento.numero_documento  # Obtener el número de documento completo
     longitud_documento = len(documento_data)  # Longitud del número de documento
