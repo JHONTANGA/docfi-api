@@ -20,7 +20,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 
 # Imports usuarios | sesiones
-from apps.usuarios.views import LoginAPIView, RegisterAPIView, get_user_data, activarUsuarioView, desactivarUsuarioView
+from apps.usuarios.views import LoginAPIView, RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView
 # Imports documentos
 from routers.documentosRouter import documento_router
 # Imports Reportes
@@ -30,13 +30,32 @@ from apps.reportes.views import cambiarEstadoReporteView
 from routers.pqrsRouter import pqrs_router 
 # Import ticket
 from routers.ticketRouter import ticket_router 
+from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, listadoReportesView, actualizarReporteView
+
+# Sub-Rutas de usuarios
+usuario_patterns = [
+    path('<int:idUsuario>/', obtenerUsuarioID, name='obtener-usuario'),
+    path('listado/', listadoUsuariosView, name='listado-usuarios'),
+    path('activar/<int:idUsuario>/', activarUsuarioView, name='activar-usuario'),
+    path('desactivar/<int:idUsuario>/', desactivarUsuarioView, name='desactivar-usuario'),
+    path('rol/<int:idUsuario>/<str:rol>/', cambiarRolUsuarioView, name='rol-usuario'),
+    path('actualizar/<int:idUsuario>/', actualizarUsuarioView, name='actualizar-usuario'),
+]
+
+# Sub-Rutas de reportes
+reporte_patterns = [
+    path('<int:idReporte>/', obtenerReporteView, name='obtener-reporte'),
+    path('listado/', listadoReportesView, name='listado-reportes'),
+    path('actualizar/<int:idReporte>/', actualizarReporteView, name='actualizar-reporte'),
+    path('estado/<int:idReporte>/<str:estado>/', cambiarEstadoReporteView, name='cambiar-estado-reporte'),
+]
+
 
 urlpatterns = [
     # Django admin
     path('admin/', admin.site.urls),
     # Usuarios
-    path('api/usuario/activar/<int:idUsuario>/', activarUsuarioView, name='activar-usuario'),
-    path('api/usuario/desactivar/<int:idUsuario>/', desactivarUsuarioView, name='desactivar-usuario'),
+    path('api/usuario/', include((usuario_patterns, 'usuarios'))),
     # Sesiones
     path('api/login/', LoginAPIView.as_view(), name='login'),
     path('api/register/', RegisterAPIView.as_view(), name='register'),
@@ -44,12 +63,11 @@ urlpatterns = [
     # Documentos
     path('api/', include(documento_router.urls), name='documento'),
     # Reportes de documentos
-    path('api/', include(reporte_router.urls), name='reporte'),
-    path('api/reporte/estado/<int:idReporte>/<str:estado>', cambiarEstadoReporteView, name='cambiar-estado-reporte'),
+    path('api/reporte/', include((reporte_patterns + reporte_router.urls, 'reportes'))),
     # pqrs
     path('api/',include(pqrs_router.urls),name ='pqrs'),
     # ticket
-    path('api/',include(ticket_router.urls),name ='ticket')
+    path('api/',include(ticket_router.urls),name ='ticket'),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

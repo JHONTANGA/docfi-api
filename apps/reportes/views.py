@@ -1,6 +1,9 @@
 from django.shortcuts import render
+from django.db.models import Q
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from apps.reportes.models import Reporte
-from apps.reportes.serializers import ReporteSerializer, CambiarEstadoReporteSerializer
+from apps.reportes.serializers import ReporteSerializer, CambiarEstadoReporteSerializer, ActualizarReporteSerializer
+from apps.documentos.models import Documento
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from rest_framework.views import APIView
@@ -24,8 +27,11 @@ def cambiarEstadoReporteView(self, **kwargs):
     # Obtener Argumentos de la petición
     idReporte = kwargs.get('idReporte')
     estado = kwargs.get('estado')
-
-    reporte = Reporte.objects.get(id=idReporte)
+    try:
+        reporte = Reporte.objects.get(id=idReporte)
+    except Reporte.DoesNotExist:
+        return Response({"detail": "No se ha encontrado un reporte con este id"},status=status.HTTP_404_NOT_FOUND)
+    
     serializer = CambiarEstadoReporteSerializer(reporte, data={"estado": estado}, partial=True)
     
     if serializer.is_valid():
@@ -51,4 +57,130 @@ def cambiarEstadoReporteView(self, **kwargs):
                 return Response({"message": "Estado actualizado a: archivado"},status=status.HTTP_200_OK)
             case _:
                 return Response({"detail": "Estado no valido, Opciones: en_revision, aprobado, no_probado, identidad_confirmada, entregado, archivado"},status=status.HTTP_400_BAD_REQUEST)
+    return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+
+# Obtener listado de reportes
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, IsAdminUser])
+def listadoReportesView(request, **kwargs):
+    data = []
+    nextPage = 1
+    previousPage = 1
+    numdoc = request.GET.get('numero_documento', '')
+
+    if numdoc == '':
+        reporte = Reporte.objects.filter(estado="aprobado")
+    else:
+        # Obtener todos los documentos que coinciden con el número de documento
+        documentos = Documento.objects.filter(numero_documento__icontains=numdoc)
+        
+        # Si hay documentos encontrados, obtener sus ids
+        documento_ids = [documento.id for documento in documentos]
+
+        # Filtrar los reportes por estado "aprobado" y el id del documento
+        reporte = Reporte.objects.filter(estado="aprobado", id_documento__in=documento_ids)
+
+    # Paginación
+    page = request.GET.get('page', 1)
+    paginator = Paginator(reporte, 10)
+    try:
+        data = paginator.page(page)
+    except PageNotAnInteger:
+        data = paginator.page(1)
+    except EmptyPage:
+        data = paginator.page(paginator.num_pages)
+
+    # Incluir los datos del Documento en la respuesta
+    reportes_con_documento = []
+  
+    for r in data:
+        # Obtener los campos del Documento relacionado a través de la clave foránea
+        documento_data = r.id_documento.numero_documento  # Obtener el número de documento completo
+        longitud_documento = len(documento_data)  # Longitud del número de documento
+
+        # Reemplazar los primeros caracteres con asteriscos y dejar las últimas 3 cifras
+        if longitud_documento > 3:
+            documento_censurado = '*' * (longitud_documento - 3) + documento_data[-3:]
+        else:
+            documento_censurado = documento_data  # Si el número tiene menos de 3 cifras, mostrar completo
+
+        documento_data = {
+            'tipo_documento': r.id_documento.tipo_documento,
+            'numero_documento': documento_censurado,
+            'nombre_propietario': r.id_documento.nombre_propietario,
+        }
+
+        # Serializar el reporte y agregar el Documento relacionado
+        reporte_data = ReporteSerializer(r, context={'request': request}).data
+        reporte_data['documento'] = documento_data  # Agregar la información del Documento al reporte
+
+        reportes_con_documento.append(reporte_data)
+
+    if data.has_next():
+        nextPage = data.next_page_number()
+    if data.has_previous():
+        previousPage = data.previous_page_number()
+
+    return Response({
+        'data': reportes_con_documento,
+        'count': paginator.count,
+        'numpages': paginator.num_pages,
+        'nextlink': 'reporte/listado/?numero_documento=' + numdoc + '&page=' + str(nextPage),
+        'prevlink': 'reporte/listado/?numero_documento=' + numdoc + '&page=' + str(previousPage)
+    })
+
+# Obtener reporte individual con id
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, IsAdminUser])
+def obtenerReporteView(request, **kwargs):
+    # Obtener reporte
+    idReporte = kwargs.get('idReporte','')
+    reporte = Reporte.objects.get(id=idReporte)
+
+    # Incluir los datos del Documento en la respuesta
+    reporte_con_documento = []
+    # asd
+    # Obtener los campos del Documento relacionado a través de la clave foránea
+    documento_data = reporte.id_documento.numero_documento  # Obtener el número de documento completo
+    longitud_documento = len(documento_data)  # Longitud del número de documento
+
+    # Reemplazar los primeros caracteres con asteriscos y dejar las últimas 3 cifras
+    if longitud_documento > 3:
+        documento_censurado = '*' * (longitud_documento - 3) + documento_data[-3:]
+    else:
+        documento_censurado = documento_data  # Si el número tiene menos de 3 cifras, mostrar completo
+
+    documento_data = {
+        'tipo_documento': reporte.id_documento.tipo_documento,
+        'numero_documento': documento_censurado,
+        'nombre_propietario': reporte.id_documento.nombre_propietario,
+    }
+
+    # Serializar el reporte y agregar el Documento relacionado
+    reporte_data = ReporteSerializer(reporte, context={'request': request}).data
+    reporte_data['documento'] = documento_data  # Agregar la información del Documento al reporte
+
+    reporte_con_documento.append(reporte_data)
+
+    return Response({
+        'data': reporte_con_documento,
+    })
+
+
+# Modificar / actualizar reporte
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def actualizarReporteView(request,**kwargs):
+    # Obtener Argumentos de la petición
+    idReporte = kwargs.get('idReporte')
+    try:
+        reporte = Reporte.objects.get(id=idReporte)
+    except Reporte.DoesNotExist:
+        return Response({"detail": "No se ha encontrado un reporte con este id"},status=status.HTTP_404_NOT_FOUND)
+    
+    serializer = ActualizarReporteSerializer(reporte, data=request.data, partial=True)
+    
+    if serializer.is_valid():
+        serializer.save()
+        return Response({"message": "Datos del reporte actualizados"},status=status.HTTP_200_OK)
     return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)

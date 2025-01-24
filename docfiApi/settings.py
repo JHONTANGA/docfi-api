@@ -24,6 +24,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SITE_ID=1
 
+#configuracion para archivos estaticos y multemedia 
+MEDIA_URL = '/media/'
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
@@ -51,7 +55,9 @@ INSTALLED_APPS = [
     'corsheaders',
     'apps.usuarios',
     'apps.reportes',
-    'apps.documentos'
+    'apps.documentos',
+    'apps.pqrs',
+    'apps.ticket'
 ]
 
 MIDDLEWARE = [

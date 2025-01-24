@@ -13,9 +13,8 @@ class Documento(models.Model):
     nombre_propietario=models.CharField(
         max_length=64
     )
-    foto_documento=models.CharField(
-        max_length=128,
+    foto_documento=models.ImageField(
+        upload_to='documentos/',
         null=True,
         blank=True,
-        default=None
     )

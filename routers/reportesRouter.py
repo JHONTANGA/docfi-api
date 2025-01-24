@@ -1,5 +1,5 @@
 from rest_framework.routers import DefaultRouter
-from apps.reportes.views import ReportesView
+from apps.reportes.views import ReportesView, listadoReportesView
 
 reporte_router = DefaultRouter()
 

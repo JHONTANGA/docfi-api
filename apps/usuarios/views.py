@@ -2,11 +2,13 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from django.contrib.auth import authenticate,get_user_model
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from django.db.models import Q
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
-from apps.usuarios.serializers import UsuarioRegisterSerializer, UsuarioEstadoSerializer
+from apps.usuarios.serializers import UsuarioRegisterSerializer, UsuarioListadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer
 from apps.usuarios.models import Usuario
 
 class LoginAPIView(APIView):
@@ -58,7 +60,8 @@ class RegisterAPIView(APIView):
             user = serializer.save()
             return Response({"message": "Usuario registrado exitosamente."}, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
+
+# Obtener Información De la cuenta autenticada  
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def get_user_data(request):
@@ -68,8 +71,67 @@ def get_user_data(request):
             'id': user.id,
             'username': user.username,
             'email': user.email
-        })
+        }, status=status.HTTP_200_OK)
     return Response({'message': 'No autenticado'}, status=401)
+
+# Obtener datos por ID
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def obtenerUsuarioID(self, **kwargs):
+    # Obtener Argumentos de la petición
+    idUsuario = kwargs.get('idUsuario')
+
+    try:
+        usuario = Usuario.objects.get(id=idUsuario)
+    except Usuario.DoesNotExist:
+        return Response({"Detail": "Usuario no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+    
+    return Response({
+        "first_name": usuario.first_name,
+        "last_name": usuario.last_name,
+        "telefono": usuario.telefono,
+        "email": usuario.email
+    }, status=status.HTTP_200_OK)
+
+# Obtener listado de usuarios + busqueda
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, IsAdminUser])
+def listadoUsuariosView(request, **kwargs):
+    data = []
+    nextPage = 1
+    previousPage = 1
+    nombre = request.GET.get('nombre', '')
+
+    if nombre == '':
+        usuarios = Usuario.objects.filter()
+    else:
+        # Filtrar los usuarios por nombre ingresado en busqueda, buscar coincidencias por Nombre o Apellido
+        usuarios = Usuario.objects.filter(Q(first_name__icontains=nombre) | Q(last_name__icontains=nombre))
+
+    # Paginación
+    page = request.GET.get('page', 1)
+    paginator = Paginator(usuarios, 10)
+    try:
+        data = paginator.page(page)
+    except PageNotAnInteger:
+        data = paginator.page(1)
+    except EmptyPage:
+        data = paginator.page(paginator.num_pages)
+
+    serializer = UsuarioListadoSerializer(data, context={'request': request}, many=True)
+
+    if data.has_next():
+        nextPage = data.next_page_number()
+    if data.has_previous():
+        previousPage = data.previous_page_number()
+
+    return Response({
+        'data': serializer.data,
+        'count': paginator.count,
+        'numpages': paginator.num_pages,
+        'nextlink': 'usuario/listado/?nombre=' + nombre + '&page=' + str(nextPage),
+        'prevlink': 'usuario/listado/?nombre=' + nombre + '&page=' + str(previousPage)
+    })
 
 # Activar Usuario
 @api_view(['PATCH'])
@@ -100,4 +162,58 @@ def desactivarUsuarioView(self, **kwargs):
     usuario.is_active = False
     usuario.save()
     return Response({"Message": "Usuario desactivado"}, status=status.HTTP_200_OK)
+
+# Cambiar Rol del usuario por parte de Administradores
+# Recibe ID del usuario y el rol como string
+# Roles: usuario, soporte, admin
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated, IsAdminUser])
+def cambiarRolUsuarioView(self, **kwargs):
+    # Obtener Argumentos de la petición
+    idUsuario = kwargs.get('idUsuario')
+    rol = kwargs.get('rol')
+
+    # Consultar usuario
+    try:
+        usuario = Usuario.objects.get(id=idUsuario)
+    except Usuario.DoesNotExist:
+        return Response({"detail": "No se ha encontrado un usuario con este id"},status=status.HTTP_404_NOT_FOUND)
     
+    serializer = CambiarRolUsuarioSerializer(usuario, data={"tipo_usuario": rol}, partial=True)
+    
+    if serializer.is_valid():
+        # Validar tipo de usuario recibido en los argumentos de la petición
+        match rol:
+            case "usuario":
+                serializer.save()
+                return Response({"message": "Tipo de usuario actualizado a: usuario"},status=status.HTTP_200_OK)
+            case "soporte":
+                serializer.save()
+                return Response({"message": "Tipo de usuario actualizado a: soporte"},status=status.HTTP_200_OK)
+            case "admin":
+                serializer.save()
+                return Response({"message": "Tipo de usuario actualizado a: admin"},status=status.HTTP_200_OK)
+            case _:
+                return Response({"detail": "Tipo de usuario no valido, Opciones: usuario, soporte, admin"},status=status.HTTP_400_BAD_REQUEST)
+    return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+
+# Vista para actualizar información basica de un usuario
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def actualizarUsuarioView(request, **kwargs):
+    # Obtener Argumentos de la petición
+    idUsuario = kwargs.get('idUsuario')
+
+    # Consultar usuario
+    try:
+        usuario = Usuario.objects.get(id=idUsuario)
+    except Usuario.DoesNotExist:
+        return Response({"detail": "No se ha encontrado un usuario con este id"},status=status.HTTP_404_NOT_FOUND)
+    
+    serializer = ActualizarUsuarioSerializer(usuario, data=request.data, partial=True)
+    
+    if serializer.is_valid():
+        serializer.save()
+        return Response({"message": "Datos del usuario actualizados"},status=status.HTTP_200_OK)
+            
+    return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
