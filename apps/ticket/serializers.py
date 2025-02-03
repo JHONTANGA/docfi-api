@@ -5,3 +5,8 @@ class TicketSerializer(ModelSerializer):
     class Meta:
         model = Ticket
         fields = '__all__'
+
+class TicketListadoSerializer(ModelSerializer):
+    class Meta:
+        model = Ticket
+        fields = ['id', 'titulo', 'imagen', 'fecha', 'estado']

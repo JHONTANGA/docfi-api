@@ -5,3 +5,8 @@ class PqrsSerializer(ModelSerializer):
     class Meta:
         model = Pqrs
         fields='__all__'
+
+class PqrsListadoSerializer(ModelSerializer):
+    class Meta:
+        model = Pqrs
+        fields = ['id', 'titulo', 'imagen', 'fecha', 'estado']

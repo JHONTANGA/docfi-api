@@ -36,3 +36,6 @@ class Ticket(models.Model):
         ],
         default='Espera'
     )
+
+    class Meta:
+        ordering = ['fecha']

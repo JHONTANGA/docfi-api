@@ -25,12 +25,13 @@ from apps.usuarios.views import LoginAPIView, RegisterAPIView, listadoUsuariosVi
 from routers.documentosRouter import documento_router
 # Imports Reportes
 from routers.reportesRouter import reporte_router
-from apps.reportes.views import cambiarEstadoReporteView
-# Import pqrs
-from routers.pqrsRouter import pqrs_router 
-# Import ticket
-from routers.ticketRouter import ticket_router 
 from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, listadoReportesView, actualizarReporteView
+# Imports pqrs
+from routers.pqrsRouter import pqrs_router 
+from apps.pqrs.views import listadoPqrsView
+# Imports ticket
+from routers.ticketRouter import ticket_router 
+from apps.ticket.views import listadoTicketsView
 
 # Sub-Rutas de usuarios
 usuario_patterns = [
@@ -50,6 +51,15 @@ reporte_patterns = [
     path('estado/<int:idReporte>/<str:estado>/', cambiarEstadoReporteView, name='cambiar-estado-reporte'),
 ]
 
+# Sub-Rutas de Tickets
+ticket_patterns = [
+    path('listado/', listadoTicketsView, name='listado-tickets'),
+]
+
+# Sub-Rutas de PQRS
+pqrs_patterns = [
+    path('listado/', listadoPqrsView, name='listado-pqrs'),
+]
 
 urlpatterns = [
     # Django admin
@@ -65,9 +75,9 @@ urlpatterns = [
     # Reportes de documentos
     path('api/reporte/', include((reporte_patterns + reporte_router.urls, 'reportes'))),
     # pqrs
-    path('api/',include(pqrs_router.urls),name ='pqrs'),
+    path('api/pqrs/',include((pqrs_patterns + pqrs_router.urls, 'pqrs'))),
     # ticket
-    path('api/',include(ticket_router.urls),name ='ticket'),
+    path('api/ticket/',include((ticket_patterns + ticket_router.urls, 'tickets'))),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

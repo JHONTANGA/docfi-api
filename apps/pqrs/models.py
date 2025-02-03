@@ -44,3 +44,6 @@ class Pqrs(models.Model):
         ],
         default='Espera'
     )
+
+    class Meta:
+        ordering = ['fecha']
