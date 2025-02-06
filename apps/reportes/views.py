@@ -59,9 +59,80 @@ def cambiarEstadoReporteView(self, **kwargs):
                 return Response({"detail": "Estado no valido, Opciones: en_revision, aprobado, no_probado, identidad_confirmada, entregado, archivado"},status=status.HTTP_400_BAD_REQUEST)
     return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
 
-# Obtener listado de reportes
 @api_view(['GET'])
 @permission_classes([IsAuthenticated, IsAdminUser])
+def listadoReportesAdminView(request, **kwargs):
+    data = []
+    nextPage = 1
+    previousPage = 1
+    numdoc = request.GET.get('numero_documento', '').strip()
+    estado = request.GET.get('estado', '').strip()
+
+    # Filtrado base
+    reporte = Reporte.objects.all()
+
+    # Filtrar por número de documento si se proporciona
+    if numdoc:
+        documentos = Documento.objects.filter(numero_documento__icontains=numdoc)
+        documento_ids = documentos.values_list('id', flat=True)  # Lista de IDs
+        reporte = reporte.filter(id_documento__in=documento_ids)
+
+    # Filtrar por estado si se proporciona
+    if estado:
+        reporte = reporte.filter(estado=estado)
+
+    # Paginación
+    page = request.GET.get('page', 1)
+    paginator = Paginator(reporte, 10)
+    try:
+        data = paginator.page(page)
+    except PageNotAnInteger:
+        data = paginator.page(1)
+    except EmptyPage:
+        data = paginator.page(paginator.num_pages)
+
+    # Incluir los datos del Documento en la respuesta
+    reportes_con_documento = []
+  
+    for r in data:
+        documento_data = r.id_documento.numero_documento  # Número de documento completo
+        longitud_documento = len(documento_data)
+
+        # Aplicar la censura (dejar solo las últimas 3 cifras)
+        if longitud_documento > 3:
+            documento_censurado = '*' * (longitud_documento - 3) + documento_data[-3:]
+        else:
+            documento_censurado = documento_data  
+
+        documento_data = {
+            'tipo_documento': r.id_documento.tipo_documento,
+            'numero_documento': documento_censurado,
+            'nombre_propietario': r.id_documento.nombre_propietario,
+        }
+
+        # Serializar el reporte y agregar el Documento relacionado
+        reporte_data = ReporteSerializer(r, context={'request': request}).data
+        reporte_data['documento'] = documento_data
+
+        reportes_con_documento.append(reporte_data)
+
+    if data.has_next():
+        nextPage = data.next_page_number()
+    if data.has_previous():
+        previousPage = data.previous_page_number()
+
+    return Response({
+        'data': reportes_con_documento,
+        'count': paginator.count,
+        'numpages': paginator.num_pages,
+        'nextlink': f'reporte/listado/?numero_documento={numdoc}&estado={estado}&page={nextPage}',
+        'prevlink': f'reporte/listado/?numero_documento={numdoc}&estado={estado}&page={previousPage}',
+    })
+
+
+# Obtener listado general de reportes
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
 def listadoReportesView(request, **kwargs):
     data = []
     nextPage = 1

@@ -25,7 +25,7 @@ from apps.usuarios.views import LoginAPIView, RegisterAPIView, listadoUsuariosVi
 from routers.documentosRouter import documento_router
 # Imports Reportes
 from routers.reportesRouter import reporte_router
-from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, listadoReportesView, actualizarReporteView
+from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, listadoReportesView, listadoReportesAdminView, actualizarReporteView
 # Imports pqrs
 from routers.pqrsRouter import pqrs_router 
 from apps.pqrs.views import listadoPqrsView
@@ -49,6 +49,7 @@ reporte_patterns = [
     path('listado/', listadoReportesView, name='listado-reportes'),
     path('actualizar/<int:idReporte>/', actualizarReporteView, name='actualizar-reporte'),
     path('estado/<int:idReporte>/<str:estado>/', cambiarEstadoReporteView, name='cambiar-estado-reporte'),
+    path('admin/listado/', listadoReportesAdminView, name='listado-reportes-admin'),
 ]
 
 # Sub-Rutas de Tickets
