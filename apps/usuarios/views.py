@@ -52,7 +52,56 @@ class LoginAPIView(APIView):
             })
         else:
             return Response({"detail": "Credenciales incorrectas"}, status=status.HTTP_401_UNAUTHORIZED)
+# Inicio de sesión restringido para administradores
+class LoginAdminAPIView(APIView):
+    # TO DO: usar permission classes permission_classes = [IsAdminUserOnly]
+    def post(self, request, *args, **kwargs):
+        # Obtener datos de la petición
+        username = request.data.get('username')
+        password = request.data.get('password')
 
+        # Validar si se ingresaron datos en la petición
+        if not username or not password:
+            return Response(
+                {"detail": "Se requieren 'username' y 'password' para autenticarse"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Validar existencia del usuario en la base de datos
+        User = get_user_model()
+        try:
+            user = User.objects.get(username=username)
+        except User.DoesNotExist:
+            try:
+                user = User.objects.get(email=username)
+            except User.DoesNotExist:
+                try:
+                    user = User.objects.get(numero_documento=username)
+                except User.DoesNotExist:
+                    return Response(
+                        {"detail": "No se encontró una cuenta con el nombre de usuario o correo proporcionado"},
+                        status=status.HTTP_404_NOT_FOUND
+                    )
+
+        # Autentica al usuario con el backend personalizado
+        user = authenticate(request, username=username, password=password)
+
+        if user is not None:
+            # Verificar si el usuario es administrador
+            if not user.is_staff and not user.is_superuser:
+                return Response(
+                    {"detail": "Acceso denegado. Solo los administradores pueden iniciar sesión."},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            # Genera y retorna el token JWT
+            refresh = RefreshToken.for_user(user)
+            return Response({
+                'refresh': str(refresh),
+                'access': str(refresh.access_token)
+            })
+        else:
+            return Response({"detail": "Credenciales incorrectas"}, status=status.HTTP_401_UNAUTHORIZED)
+        
 class RegisterAPIView(APIView):
     def post(self, request):
         serializer = UsuarioRegisterSerializer(data=request.data)
@@ -70,7 +119,8 @@ def get_user_data(request):
         return Response({
             'id': user.id,
             'username': user.username,
-            'email': user.email
+            'email': user.email,
+            'tipo_usuario': user.tipo_usuario
         }, status=status.HTTP_200_OK)
     return Response({'message': 'No autenticado'}, status=401)
 

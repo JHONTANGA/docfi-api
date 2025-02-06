@@ -20,7 +20,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 
 # Imports usuarios | sesiones
-from apps.usuarios.views import LoginAPIView, RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView
+from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView
 # Imports documentos
 from routers.documentosRouter import documento_router
 # Imports Reportes
@@ -69,6 +69,7 @@ urlpatterns = [
     path('api/usuario/', include((usuario_patterns, 'usuarios'))),
     # Sesiones
     path('api/login/', LoginAPIView.as_view(), name='login'),
+    path('api/admin/login/', LoginAdminAPIView.as_view(), name='login-admin'),
     path('api/register/', RegisterAPIView.as_view(), name='register'),
     path('api/me/', get_user_data, name='me'),
     # Documentos
