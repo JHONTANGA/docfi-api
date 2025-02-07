@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from apps.usuarios.serializers import UsuarioRegisterSerializer, UsuarioListadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer
 from apps.usuarios.models import Usuario
+from apps.usuarios.permissions import IsAdmin, IsSoporte, IsDesktop
 
 class LoginAPIView(APIView):
     def post(self, request, *args, **kwargs):
@@ -54,7 +55,7 @@ class LoginAPIView(APIView):
             return Response({"detail": "Credenciales incorrectas"}, status=status.HTTP_401_UNAUTHORIZED)
 # Inicio de sesión restringido para administradores
 class LoginAdminAPIView(APIView):
-    # TO DO: usar permission classes permission_classes = [IsAdminUserOnly]
+    #permission_classes = [IsDesktop]
     def post(self, request, *args, **kwargs):
         # Obtener datos de la petición
         username = request.data.get('username')
@@ -87,10 +88,10 @@ class LoginAdminAPIView(APIView):
         user = authenticate(request, username=username, password=password)
 
         if user is not None:
-            # Verificar si el usuario es administrador
-            if not user.is_staff and not user.is_superuser:
+            # Verificar si el usuario tiene el rol de admin o soporte
+            if user.tipo_usuario != 'admin' and user.tipo_usuario != 'soporte':
                 return Response(
-                    {"detail": "Acceso denegado. Solo los administradores pueden iniciar sesión."},
+                    {"detail": "Acceso denegado. Solo los administradores o perosnal de soporte pueden iniciar sesión."},
                     status=status.HTTP_403_FORBIDDEN
                 )
             # Genera y retorna el token JWT
