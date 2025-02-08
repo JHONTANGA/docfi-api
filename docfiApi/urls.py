@@ -25,13 +25,13 @@ from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView,
 from routers.documentosRouter import documento_router
 # Imports Reportes
 from routers.reportesRouter import reporte_router
-from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, listadoReportesView, listadoReportesAdminView, actualizarReporteView
+from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, listadoReportesView, listadoReportesAdminView, CrearReporteView, actualizarReporteView
 # Imports pqrs
 from routers.pqrsRouter import pqrs_router 
-from apps.pqrs.views import listadoPqrsView
+from apps.pqrs.views import listadoPqrsView, obtenerPqrsID, CrearPqrsView
 # Imports ticket
 from routers.ticketRouter import ticket_router 
-from apps.ticket.views import listadoTicketsView
+from apps.ticket.views import listadoTicketsView, obtenerTicketID, CrearTicketView
 
 # Sub-Rutas de usuarios
 usuario_patterns = [
@@ -47,6 +47,7 @@ usuario_patterns = [
 reporte_patterns = [
     path('<int:idReporte>/', obtenerReporteView, name='obtener-reporte'),
     path('listado/', listadoReportesView, name='listado-reportes'),
+    path('crear/', CrearReporteView, name='crear-reporte'),
     path('actualizar/<int:idReporte>/', actualizarReporteView, name='actualizar-reporte'),
     path('estado/<int:idReporte>/<str:estado>/', cambiarEstadoReporteView, name='cambiar-estado-reporte'),
     path('admin/listado/', listadoReportesAdminView, name='listado-reportes-admin'),
@@ -54,12 +55,16 @@ reporte_patterns = [
 
 # Sub-Rutas de Tickets
 ticket_patterns = [
+    path('<int:idTicket>/', obtenerTicketID, name='obtener-ticket'),
     path('listado/', listadoTicketsView, name='listado-tickets'),
+    path('crear/', CrearTicketView, name='crear-ticket'),
 ]
 
 # Sub-Rutas de PQRS
 pqrs_patterns = [
+    path('<int:idPqrs>/', obtenerPqrsID, name='obtener-pqrs'),
     path('listado/', listadoPqrsView, name='listado-pqrs'),
+    path('crear/', CrearPqrsView, name='crear-pqrs'),
 ]
 
 urlpatterns = [

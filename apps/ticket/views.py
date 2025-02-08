@@ -9,6 +9,8 @@ from rest_framework.decorators import permission_classes, api_view
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.views import APIView
+
 # Create your views here.
 class TicketView(ModelViewSet):
     serializer_class = TicketSerializer
@@ -54,3 +56,34 @@ def listadoTicketsView(request, **kwargs):
         'nextlink': 'ticket/listado/?titulo=' + titulo + '&page=' + str(nextPage),
         'prevlink': 'ticket/listado/?titulo=' + titulo + '&page=' + str(previousPage)
     })
+
+# Obtener datos de ticket por ID
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def obtenerTicketID(self, **kwargs):
+    # Obtener Argumentos de la petición
+    idTicket = kwargs.get('idTicket')
+
+    try:
+        ticket = Ticket.objects.get(id=idTicket)
+    except Ticket.DoesNotExist:
+        return Response({"Detail": "Ticket no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+    
+    return Response({
+        "titulo": ticket.titulo,
+        "correo": ticket.correo,
+        "nombre": ticket.nombre,
+        "imagen": ticket.imagen,
+        "fecha": ticket.fecha,
+        "estado": ticket.estado
+    }, status=status.HTTP_200_OK)
+
+# Vista para crear un Ticket
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])    
+def CrearTicketView(request, **kwargs):
+    serializer = TicketSerializer(data=request.data)
+    if serializer.is_valid():
+        serializer.save()
+        return Response({"message": "Ticket creado exitosamente."}, status=status.HTTP_201_CREATED)
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

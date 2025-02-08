@@ -53,6 +53,7 @@ class LoginAPIView(APIView):
             })
         else:
             return Response({"detail": "Credenciales incorrectas"}, status=status.HTTP_401_UNAUTHORIZED)
+
 # Inicio de sesión restringido para administradores
 class LoginAdminAPIView(APIView):
     #permission_classes = [IsDesktop]
@@ -103,11 +104,12 @@ class LoginAdminAPIView(APIView):
         else:
             return Response({"detail": "Credenciales incorrectas"}, status=status.HTTP_401_UNAUTHORIZED)
         
+# Vista para registro general de nuevos usuarios      
 class RegisterAPIView(APIView):
     def post(self, request):
         serializer = UsuarioRegisterSerializer(data=request.data)
         if serializer.is_valid():
-            user = serializer.save()
+            serializer.save()
             return Response({"message": "Usuario registrado exitosamente."}, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -125,7 +127,7 @@ def get_user_data(request):
         }, status=status.HTTP_200_OK)
     return Response({'message': 'No autenticado'}, status=401)
 
-# Obtener datos por ID
+# Obtener datos de usuario por ID
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def obtenerUsuarioID(self, **kwargs):
