@@ -2,7 +2,7 @@ from django.shortcuts import render
 from django.db.models import Q
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from apps.reportes.models import Reporte
-from apps.reportes.serializers import ReporteSerializer, CambiarEstadoReporteSerializer, ActualizarReporteSerializer
+from apps.reportes.serializers import ReporteSerializer, CrearReporteSerializer, CambiarEstadoReporteSerializer, ActualizarReporteSerializer
 from apps.documentos.models import Documento
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
@@ -260,8 +260,30 @@ def actualizarReporteView(request,**kwargs):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])     
 def CrearReporteView(request, **kwargs):
-    serializer = ReporteSerializer(data=request.data)
+    serializer = CrearReporteSerializer(data=request.data)
+
     if serializer.is_valid():
-        serializer.save()
-        return Response({"message": "Reporte creado exitosamente."}, status=status.HTTP_201_CREATED)
+        try:
+            # Obtener datos del documento
+            documento_data = {
+                'numero_documento': serializer.validated_data.pop('numero_documento'),
+                'tipo_documento': serializer.validated_data.pop('tipo_documento'),
+                'foto_documento': serializer.validated_data.pop('foto_documento', None),
+                'nombre_propietario': serializer.validated_data.pop('nombre_propietario'),
+            }
+
+            # Obtener o crear el documento
+            documento, created = Documento.objects.get_or_create(
+                numero_documento=documento_data['numero_documento'],
+                defaults=documento_data
+            )
+
+            # Guardar el reporte estableciendo el ID en base a lo obtenido con el get_or_create
+            serializer.save(id_documento=documento)
+
+            return Response({"message": "Reporte creado exitosamente.", "id_documento": documento.id}, status=status.HTTP_201_CREATED)
+
+        except Exception as e:
+            return Response({"error": f"Error al crear el reporte: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST)
+
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
