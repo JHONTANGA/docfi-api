@@ -272,9 +272,10 @@ def CrearReporteView(request, **kwargs):
                 'nombre_propietario': serializer.validated_data.pop('nombre_propietario'),
             }
 
-            # Obtener o crear el documento
+            # Obtener o crear el documento con los datos recibidos en la petición
             documento, created = Documento.objects.get_or_create(
                 numero_documento=documento_data['numero_documento'],
+                tipo_documento=documento_data['tipo_documento'],
                 defaults=documento_data
             )
 
