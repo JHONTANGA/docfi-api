@@ -2,22 +2,23 @@ from django.shortcuts import render
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from rest_framework.viewsets import ModelViewSet
 from apps.pqrs.models import Pqrs
-from apps.pqrs.serializers import PqrsSerializer, PqrsListadoSerializer
+from apps.pqrs.serializers import PqrsSerializer, PqrsListadoSerializer, CambiarEstadoPqrsSerializer
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from rest_framework.decorators import permission_classes, api_view
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.views import APIView
+from apps.usuarios.permissions import IsDesktop
 
 # Create your views here.
 class PqrsView(ModelViewSet):
     serializer_class = PqrsSerializer
-    permission_class = [IsAuthenticated]
+    permission_class = [IsAuthenticated, IsAdminUser]
     queryset = Pqrs.objects.all()
 
 # Obtener listado de pqrs + busqueda
 @api_view(['GET'])
-@permission_classes([IsAuthenticated, IsAdminUser])
+@permission_classes([IsAuthenticated, IsDesktop])
 def listadoPqrsView(request, **kwargs):
     data = []
     nextPage = 1
@@ -25,14 +26,14 @@ def listadoPqrsView(request, **kwargs):
     titulo = request.GET.get('titulo', '')
 
     if titulo == '':
-        tickets = Pqrs.objects.filter()
+        pqrs = Pqrs.objects.filter()
     else:
-        # Filtrar los tickets por titulo ingresado en busqueda
-        tickets = Pqrs.objects.filter(titulo__icontains=titulo)
+        # Filtrar los pqrs por titulo ingresado en busqueda
+        pqrs = Pqrs.objects.filter(titulo__icontains=titulo)
 
     # Paginación
     page = request.GET.get('page', 1)
-    paginator = Paginator(tickets, 10)
+    paginator = Paginator(pqrs, 10)
     try:
         data = paginator.page(page)
     except PageNotAnInteger:
@@ -40,7 +41,7 @@ def listadoPqrsView(request, **kwargs):
     except EmptyPage:
         data = paginator.page(paginator.num_pages)
 
-    serializer = PqrsSerializer(data, context={'request': request}, many=True)
+    serializer = PqrsListadoSerializer(data, context={'request': request}, many=True)
 
     if data.has_next():
         nextPage = data.next_page_number()
@@ -57,7 +58,7 @@ def listadoPqrsView(request, **kwargs):
 
 # Obtener datos de pqrs por ID
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, IsDesktop])
 def obtenerPqrsID(self, **kwargs):
     # Obtener Argumentos de la petición
     idPqrs = kwargs.get('idPqrs')
@@ -74,7 +75,8 @@ def obtenerPqrsID(self, **kwargs):
         "nombre": pqrs.nombre,
         "fecha": pqrs.fecha,
         "estado": pqrs.estado,
-        "tipo_pqrs": pqrs.tipo_pqrs
+        "tipo_pqrs": pqrs.tipo_pqrs,
+        "tomado_por": pqrs.tomado_por
     }, status=status.HTTP_200_OK)
 
 # Vista para crear un PQRS
@@ -83,6 +85,39 @@ def obtenerPqrsID(self, **kwargs):
 def CrearPqrsView(request, **kwargs):
     serializer = PqrsSerializer(data=request.data)
     if serializer.is_valid():
-        serializer.save()
+        serializer.save(estado='Espera')
         return Response({"message": "PQRS creado exitosamente."}, status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+# Cambiar estados del pqrs por parte de administradores
+# Recibe ID del pqrs y el estado como string
+# Estados: Espera, Proceso, Finalizado
+
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated, IsDesktop])
+def cambiarEstadoPqrsView(self, **kwargs):
+    # Obtener Argumentos de la petición
+    idPqrs = kwargs.get('idPqrs')
+    estado = kwargs.get('estado')
+    try:
+        pqrs = Pqrs.objects.get(id=idPqrs)
+    except Pqrs.DoesNotExist:
+        return Response({"detail": "No se ha encontrado un pqrs con este id"},status=status.HTTP_404_NOT_FOUND)
+    
+    serializer = CambiarEstadoPqrsSerializer(pqrs, data={"estado": estado}, partial=True)
+    
+    if serializer.is_valid():
+        # Validar tipo de estado recibido en los argumentos de la petición
+        match estado:
+            case "Espera":
+                serializer.save()
+                return Response({"message": "Estado actualizado a: Espera"},status=status.HTTP_200_OK)
+            case "Proceso":
+                serializer.save()
+                return Response({"message": "Estado actualizado a: Proceso"},status=status.HTTP_200_OK)
+            case "Finalizado":
+                serializer.save()
+                return Response({"message": "Estado actualizado a: Finalizado"},status=status.HTTP_200_OK)
+            case _:
+                return Response({"detail": "Estado no valido, Opciones: Espera, Proceso, Finalizado"},status=status.HTTP_400_BAD_REQUEST)
+    return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)

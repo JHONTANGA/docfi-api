@@ -1,4 +1,5 @@
 from django.db import models
+from apps.usuarios.models import Usuario
 
 # Create your models here.
 class Pqrs(models.Model):
@@ -43,6 +44,12 @@ class Pqrs(models.Model):
             ('Finalizado', 'Finalizado'),
         ],
         default='Espera'
+    )
+    tomado_por = models.ForeignKey(
+        Usuario,
+        null=True,
+        on_delete=models.CASCADE,
+        related_name='pqrs_tomado_por'
     )
 
     class Meta:

@@ -9,4 +9,14 @@ class TicketSerializer(ModelSerializer):
 class TicketListadoSerializer(ModelSerializer):
     class Meta:
         model = Ticket
-        fields = ['id', 'titulo', 'imagen', 'fecha', 'estado']
+        fields = ['id', 'titulo', 'imagen', 'fecha', 'estado', 'tomado_por']
+
+class CambiarEstadoTicketSerializer(ModelSerializer):
+    class Meta:
+        model = Ticket
+        fields = ['estado']
+
+class CrearTicketSerializer(ModelSerializer):
+    class Meta:
+        model = Ticket
+        fields = ['titulo', 'correo', 'nombre', 'telefono', 'imagen', 'fecha', 'estado']

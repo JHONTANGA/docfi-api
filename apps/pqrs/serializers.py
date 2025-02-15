@@ -9,4 +9,14 @@ class PqrsSerializer(ModelSerializer):
 class PqrsListadoSerializer(ModelSerializer):
     class Meta:
         model = Pqrs
-        fields = ['id', 'titulo', 'imagen', 'fecha', 'estado']
+        fields = ['id', 'titulo', 'estado', 'fecha', 'nombre', 'tipo_pqrs', 'tomado_por']
+
+class CambiarEstadoPqrsSerializer(ModelSerializer):
+    class Meta:
+        model = Pqrs
+        fields=['estado']
+
+class CrearPqrsSerializer(ModelSerializer):
+    class Meta:
+        model = Pqrs
+        fields = ['titulo', 'correo', 'nomnre', 'telefono', 'detalles', 'estado', 'fecha', 'tipo_pqrs']

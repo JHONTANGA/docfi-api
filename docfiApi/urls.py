@@ -28,10 +28,10 @@ from routers.reportesRouter import reporte_router
 from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, listadoReportesView, listadoReportesAdminView, CrearReporteView, actualizarReporteView
 # Imports pqrs
 from routers.pqrsRouter import pqrs_router 
-from apps.pqrs.views import listadoPqrsView, obtenerPqrsID, CrearPqrsView
+from apps.pqrs.views import listadoPqrsView, obtenerPqrsID, CrearPqrsView, cambiarEstadoPqrsView
 # Imports ticket
 from routers.ticketRouter import ticket_router 
-from apps.ticket.views import listadoTicketsView, obtenerTicketID, CrearTicketView
+from apps.ticket.views import listadoTicketsView, obtenerTicketID, CrearTicketView, cambiarEstadoTicketView
 
 # Sub-Rutas de usuarios
 usuario_patterns = [
@@ -58,6 +58,7 @@ ticket_patterns = [
     path('<int:idTicket>/', obtenerTicketID, name='obtener-ticket'),
     path('listado/', listadoTicketsView, name='listado-tickets'),
     path('crear/', CrearTicketView, name='crear-ticket'),
+    path('estado/<int:idTicket>/<str:estado>/', cambiarEstadoTicketView, name='cambiar-estado-reporte'),
 ]
 
 # Sub-Rutas de PQRS
@@ -65,6 +66,7 @@ pqrs_patterns = [
     path('<int:idPqrs>/', obtenerPqrsID, name='obtener-pqrs'),
     path('listado/', listadoPqrsView, name='listado-pqrs'),
     path('crear/', CrearPqrsView, name='crear-pqrs'),
+    path('estado/<int:idPqrs>/<str:estado>/', cambiarEstadoPqrsView, name='cambiar-estado-reporte'),
 ]
 
 urlpatterns = [

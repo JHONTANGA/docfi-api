@@ -2,7 +2,7 @@ from django.shortcuts import render
 from django.db.models import Q
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from apps.ticket.models import Ticket
-from apps.ticket.serializers import TicketSerializer, TicketListadoSerializer
+from apps.ticket.serializers import TicketSerializer, TicketListadoSerializer, CambiarEstadoTicketSerializer, CrearTicketSerializer
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from rest_framework.decorators import permission_classes, api_view
@@ -10,16 +10,18 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
+from apps.usuarios.permissions import IsDesktop
 
 # Create your views here.
 class TicketView(ModelViewSet):
     serializer_class = TicketSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsAdminUser]
     queryset = Ticket.objects.all()
 
 # Obtener listado de tickets + busqueda
 @api_view(['GET'])
-@permission_classes([IsAuthenticated, IsAdminUser])
+# El permiso IsDesktop Valida si es admin o soporte
+@permission_classes([IsAuthenticated, IsDesktop])
 def listadoTicketsView(request, **kwargs):
     data = []
     nextPage = 1
@@ -59,7 +61,7 @@ def listadoTicketsView(request, **kwargs):
 
 # Obtener datos de ticket por ID
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, IsDesktop])
 def obtenerTicketID(self, **kwargs):
     # Obtener Argumentos de la petición
     idTicket = kwargs.get('idTicket')
@@ -75,15 +77,50 @@ def obtenerTicketID(self, **kwargs):
         "nombre": ticket.nombre,
         "imagen": ticket.imagen,
         "fecha": ticket.fecha,
-        "estado": ticket.estado
+        "estado": ticket.estado,
+        "tomado_por": ticket.tomado_por
     }, status=status.HTTP_200_OK)
 
 # Vista para crear un Ticket
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])    
 def CrearTicketView(request, **kwargs):
-    serializer = TicketSerializer(data=request.data)
+    serializer = CrearTicketSerializer(data=request.data)
     if serializer.is_valid():
-        serializer.save()
+        serializer.save(estado='Espera')
         return Response({"message": "Ticket creado exitosamente."}, status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+# Cambiar estados del ticket por parte de administradores
+# Recibe ID del ticket y el estado como string
+# Estados: Espera, Proceso, Finalizado
+
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated, IsDesktop])
+def cambiarEstadoTicketView(self, **kwargs):
+    # Obtener Argumentos de la petición
+    idTicket = kwargs.get('idTicket')
+    estado = kwargs.get('estado')
+    try:
+        ticket = Ticket.objects.get(id=idTicket)
+    except Ticket.DoesNotExist:
+        return Response({"detail": "No se ha encontrado un ticket con este id"},status=status.HTTP_404_NOT_FOUND)
+    
+    serializer = CambiarEstadoTicketSerializer(ticket, data={"estado": estado}, partial=True)
+    
+    if serializer.is_valid():
+        # Validar tipo de estado recibido en los argumentos de la petición
+        match estado:
+            case "Espera":
+                serializer.save()
+                return Response({"message": "Estado actualizado a: Espera"},status=status.HTTP_200_OK)
+            case "Proceso":
+                serializer.save()
+                return Response({"message": "Estado actualizado a: Proceso"},status=status.HTTP_200_OK)
+            case "Finalizado":
+                serializer.save()
+                return Response({"message": "Estado actualizado a: Finalizado"},status=status.HTTP_200_OK)
+            case _:
+                return Response({"detail": "Estado no valido, Opciones: Espera, Proceso, Finalizado"},status=status.HTTP_400_BAD_REQUEST)
+    return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
