@@ -2,7 +2,7 @@ from django.shortcuts import render
 from django.db.models import Q
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from apps.ticket.models import Ticket
-from apps.ticket.serializers import TicketSerializer, TicketListadoSerializer, CambiarEstadoTicketSerializer, CrearTicketSerializer
+from apps.ticket.serializers import TicketSerializer, TicketListadoSerializer, CambiarEstadoTicketSerializer, CrearTicketSerializer, UsuarioAsignadoTicketSerializer
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from rest_framework.decorators import permission_classes, api_view
@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
-from apps.usuarios.permissions import IsDesktop
+from apps.usuarios.permissions import IsDesktop, IsSoporte
 
 # Create your views here.
 class TicketView(ModelViewSet):
@@ -78,7 +78,7 @@ def obtenerTicketID(self, **kwargs):
         "imagen": ticket.imagen,
         "fecha": ticket.fecha,
         "estado": ticket.estado,
-        "tomado_por": ticket.tomado_por
+        "tomado_por": ticket.tomado_por.username if ticket.tomado_por else None
     }, status=status.HTTP_200_OK)
 
 # Vista para crear un Ticket
@@ -123,4 +123,22 @@ def cambiarEstadoTicketView(self, **kwargs):
                 return Response({"message": "Estado actualizado a: Finalizado"},status=status.HTTP_200_OK)
             case _:
                 return Response({"detail": "Estado no valido, Opciones: Espera, Proceso, Finalizado"},status=status.HTTP_400_BAD_REQUEST)
+    return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+
+# Hacer que un usuario de soporte tome un ticket
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated, IsSoporte])
+def usuarioAsignadoTicketView(request, **kwargs):
+    # Obtener Argumentos de la petición
+    idTicket = kwargs.get('idTicket')
+    try:
+        ticket = Ticket.objects.get(id=idTicket)
+    except Ticket.DoesNotExist:
+        return Response({"detail": "No se ha encontrado un pqrs con este id"},status=status.HTTP_404_NOT_FOUND)
+    
+    serializer = UsuarioAsignadoTicketSerializer(ticket, data={"tomado_por": request.user.id}, partial=True)
+    
+    if serializer.is_valid():
+        serializer.save()
+        return Response({"message": "Ticket tomado por: " + request.user.username},status=status.HTTP_200_OK)
     return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)

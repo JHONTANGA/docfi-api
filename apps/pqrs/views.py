@@ -2,13 +2,13 @@ from django.shortcuts import render
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from rest_framework.viewsets import ModelViewSet
 from apps.pqrs.models import Pqrs
-from apps.pqrs.serializers import PqrsSerializer, PqrsListadoSerializer, CambiarEstadoPqrsSerializer
+from apps.pqrs.serializers import PqrsSerializer, PqrsListadoSerializer, CambiarEstadoPqrsSerializer, UsuarioAsignadoPqrsSerializer
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from rest_framework.decorators import permission_classes, api_view
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.views import APIView
-from apps.usuarios.permissions import IsDesktop
+from apps.usuarios.permissions import IsDesktop, IsSoporte
 
 # Create your views here.
 class PqrsView(ModelViewSet):
@@ -76,7 +76,7 @@ def obtenerPqrsID(self, **kwargs):
         "fecha": pqrs.fecha,
         "estado": pqrs.estado,
         "tipo_pqrs": pqrs.tipo_pqrs,
-        "tomado_por": pqrs.tomado_por
+        "tomado_por": pqrs.tomado_por.username if pqrs.tomado_por else None
     }, status=status.HTTP_200_OK)
 
 # Vista para crear un PQRS
@@ -120,4 +120,22 @@ def cambiarEstadoPqrsView(self, **kwargs):
                 return Response({"message": "Estado actualizado a: Finalizado"},status=status.HTTP_200_OK)
             case _:
                 return Response({"detail": "Estado no valido, Opciones: Espera, Proceso, Finalizado"},status=status.HTTP_400_BAD_REQUEST)
+    return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+
+# Hacer que un usuario de soporte tome un pqrs
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated, IsSoporte])
+def usuarioAsignadoPqrsView(request, **kwargs):
+    # Obtener Argumentos de la petición
+    idPqrs = kwargs.get('idPqrs')
+    try:
+        pqrs = Pqrs.objects.get(id=idPqrs)
+    except Pqrs.DoesNotExist:
+        return Response({"detail": "No se ha encontrado un pqrs con este id"},status=status.HTTP_404_NOT_FOUND)
+    
+    serializer = UsuarioAsignadoPqrsSerializer(pqrs, data={"tomado_por": request.user.id}, partial=True)
+    
+    if serializer.is_valid():
+        serializer.save()
+        return Response({"message": "Pqrs tomado por: " + request.user.username},status=status.HTTP_200_OK)
     return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
