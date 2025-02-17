@@ -1,4 +1,5 @@
 from django.db import models
+from apps.usuarios.models import Usuario
 
 # Create your models here.
 class Ticket(models.Model):
@@ -36,3 +37,12 @@ class Ticket(models.Model):
         ],
         default='Espera'
     )
+    tomado_por = models.ForeignKey(
+        Usuario,
+        on_delete=models.CASCADE,
+        null=True,
+        related_name='ticket_tomado_por'
+    )
+
+    class Meta:
+        ordering = ['fecha']

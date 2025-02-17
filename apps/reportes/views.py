@@ -2,7 +2,7 @@ from django.shortcuts import render
 from django.db.models import Q
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from apps.reportes.models import Reporte
-from apps.reportes.serializers import ReporteSerializer, CambiarEstadoReporteSerializer, ActualizarReporteSerializer
+from apps.reportes.serializers import ReporteSerializer, CrearReporteSerializer, CambiarEstadoReporteSerializer, ActualizarReporteSerializer
 from apps.documentos.models import Documento
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
@@ -59,9 +59,80 @@ def cambiarEstadoReporteView(self, **kwargs):
                 return Response({"detail": "Estado no valido, Opciones: en_revision, aprobado, no_probado, identidad_confirmada, entregado, archivado"},status=status.HTTP_400_BAD_REQUEST)
     return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
 
-# Obtener listado de reportes
 @api_view(['GET'])
 @permission_classes([IsAuthenticated, IsAdminUser])
+def listadoReportesAdminView(request, **kwargs):
+    data = []
+    nextPage = 1
+    previousPage = 1
+    numdoc = request.GET.get('numero_documento', '').strip()
+    estado = request.GET.get('estado', '').strip()
+
+    # Filtrado base
+    reporte = Reporte.objects.all()
+
+    # Filtrar por número de documento si se proporciona
+    if numdoc:
+        documentos = Documento.objects.filter(numero_documento__icontains=numdoc)
+        documento_ids = documentos.values_list('id', flat=True)  # Lista de IDs
+        reporte = reporte.filter(id_documento__in=documento_ids)
+
+    # Filtrar por estado si se proporciona
+    if estado:
+        reporte = reporte.filter(estado=estado)
+
+    # Paginación
+    page = request.GET.get('page', 1)
+    paginator = Paginator(reporte, 10)
+    try:
+        data = paginator.page(page)
+    except PageNotAnInteger:
+        data = paginator.page(1)
+    except EmptyPage:
+        data = paginator.page(paginator.num_pages)
+
+    # Incluir los datos del Documento en la respuesta
+    reportes_con_documento = []
+  
+    for r in data:
+        documento_data = r.id_documento.numero_documento  # Número de documento completo
+        longitud_documento = len(documento_data)
+
+        # Aplicar la censura (dejar solo las últimas 3 cifras)
+        if longitud_documento > 3:
+            documento_censurado = '*' * (longitud_documento - 3) + documento_data[-3:]
+        else:
+            documento_censurado = documento_data  
+
+        documento_data = {
+            'tipo_documento': r.id_documento.tipo_documento,
+            'numero_documento': documento_censurado,
+            'nombre_propietario': r.id_documento.nombre_propietario,
+        }
+
+        # Serializar el reporte y agregar el Documento relacionado
+        reporte_data = ReporteSerializer(r, context={'request': request}).data
+        reporte_data['documento'] = documento_data
+
+        reportes_con_documento.append(reporte_data)
+
+    if data.has_next():
+        nextPage = data.next_page_number()
+    if data.has_previous():
+        previousPage = data.previous_page_number()
+
+    return Response({
+        'data': reportes_con_documento,
+        'count': paginator.count,
+        'numpages': paginator.num_pages,
+        'nextlink': f'reporte/listado/?numero_documento={numdoc}&estado={estado}&page={nextPage}',
+        'prevlink': f'reporte/listado/?numero_documento={numdoc}&estado={estado}&page={previousPage}',
+    })
+
+
+# Obtener listado general de reportes
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
 def listadoReportesView(request, **kwargs):
     data = []
     nextPage = 1
@@ -184,3 +255,36 @@ def actualizarReporteView(request,**kwargs):
         serializer.save()
         return Response({"message": "Datos del reporte actualizados"},status=status.HTTP_200_OK)
     return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+
+# Vista para crear un Reporte
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])     
+def CrearReporteView(request, **kwargs):
+    serializer = CrearReporteSerializer(data=request.data)
+
+    if serializer.is_valid():
+        try:
+            # Obtener datos del documento
+            documento_data = {
+                'numero_documento': serializer.validated_data.pop('numero_documento'),
+                'tipo_documento': serializer.validated_data.pop('tipo_documento'),
+                'foto_documento': serializer.validated_data.pop('foto_documento', None),
+                'nombre_propietario': serializer.validated_data.pop('nombre_propietario'),
+            }
+
+            # Obtener o crear el documento con los datos recibidos en la petición
+            documento, created = Documento.objects.get_or_create(
+                numero_documento=documento_data['numero_documento'],
+                tipo_documento=documento_data['tipo_documento'],
+                defaults=documento_data
+            )
+
+            # Guardar el reporte estableciendo el ID en base a lo obtenido con el get_or_create
+            serializer.save(id_documento=documento)
+
+            return Response({"message": "Reporte creado exitosamente.", "id_documento": documento.id}, status=status.HTTP_201_CREATED)
+
+        except Exception as e:
+            return Response({"error": f"Error al crear el reporte: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST)
+
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
