@@ -28,6 +28,10 @@ class Ticket(models.Model):
     fecha = models.DateTimeField(
         auto_now_add=True
     )
+    info=models.CharField(
+        max_length=64,
+        null=True
+    )
     estado = models.CharField(
         max_length=16,
         choices=[

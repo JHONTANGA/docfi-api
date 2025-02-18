@@ -24,7 +24,7 @@ class CambiarEstadoTicketSerializer(ModelSerializer):
 class CrearTicketSerializer(ModelSerializer):
     class Meta:
         model = Ticket
-        fields = ['titulo', 'correo', 'nombre', 'telefono', 'imagen', 'fecha', 'estado']
+        fields = ['titulo', 'correo', 'nombre', 'telefono', 'imagen', 'fecha','info','estado']
 
 class UsuarioAsignadoTicketSerializer(ModelSerializer):
     class Meta:

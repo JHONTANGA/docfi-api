@@ -77,6 +77,7 @@ def obtenerTicketID(self, **kwargs):
         "nombre": ticket.nombre,
         "imagen": ticket.imagen,
         "fecha": ticket.fecha,
+        "info":ticket.info,
         "estado": ticket.estado,
         "tomado_por": ticket.tomado_por.username if ticket.tomado_por else None
     }, status=status.HTTP_200_OK)
