@@ -62,21 +62,29 @@ def listadoTicketsView(request, **kwargs):
 # Obtener datos de ticket por ID
 @api_view(['GET'])
 @permission_classes([IsAuthenticated, IsDesktop])
-def obtenerTicketID(self, **kwargs):
+def obtenerTicketID(request, idTicket):
     # Obtener Argumentos de la petición
-    idTicket = kwargs.get('idTicket')
+    idTicket =idTicket
 
     try:
         ticket = Ticket.objects.get(id=idTicket)
     except Ticket.DoesNotExist:
         return Response({"Detail": "Ticket no encontrado"}, status=status.HTTP_404_NOT_FOUND)
-    
+
+    imagen_url = None
+    if ticket.imagen:  
+        try:
+            imagen_url = request.build_absolute_uri(ticket.imagen.url)  
+        except ValueError:
+            imagen_url = None 
+
     return Response({
         "titulo": ticket.titulo,
         "correo": ticket.correo,
         "nombre": ticket.nombre,
-        "imagen": ticket.imagen,
+        "imagen": imagen_url,  
         "fecha": ticket.fecha,
+        "info": ticket.info,
         "estado": ticket.estado,
         "tomado_por": ticket.tomado_por.username if ticket.tomado_por else None
     }, status=status.HTTP_200_OK)

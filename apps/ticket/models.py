@@ -19,14 +19,18 @@ class Ticket(models.Model):
         max_length=32,
         null=False, 
     )
-    imagen= models.CharField(
-        max_length=128,
+    imagen= models.ImageField(
+        upload_to='tickets/',
         null=True,
         blank=True,
-        default=None
     )
     fecha = models.DateTimeField(
         auto_now_add=True
+    )
+    info=models.CharField(
+        max_length=64,
+        null=True,
+        blank=True
     )
     estado = models.CharField(
         max_length=16,
@@ -41,6 +45,7 @@ class Ticket(models.Model):
         Usuario,
         on_delete=models.CASCADE,
         null=True,
+        blank=True,
         related_name='ticket_tomado_por'
     )
 
