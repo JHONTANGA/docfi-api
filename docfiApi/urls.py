@@ -16,13 +16,23 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.conf import settings
+from django.conf.urls.static import static
+from rest_framework_simplejwt.views import TokenRefreshView
+
 # Imports usuarios | sesiones
-from apps.usuarios.views import LoginAPIView, RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView
+from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView
 # Imports documentos
 from routers.documentosRouter import documento_router
 # Imports Reportes
 from routers.reportesRouter import reporte_router
-from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, listadoReportesView, actualizarReporteView
+from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, listadoReportesView, listadoReportesAdminView, CrearReporteView, actualizarReporteView
+# Imports pqrs
+from routers.pqrsRouter import pqrs_router 
+from apps.pqrs.views import listadoPqrsView, obtenerPqrsID, CrearPqrsView, cambiarEstadoPqrsView, usuarioAsignadoPqrsView
+# Imports ticket
+from routers.ticketRouter import ticket_router 
+from apps.ticket.views import listadoTicketsView, obtenerTicketID, CrearTicketView, cambiarEstadoTicketView, usuarioAsignadoTicketView
 
 # Sub-Rutas de usuarios
 usuario_patterns = [
@@ -38,10 +48,29 @@ usuario_patterns = [
 reporte_patterns = [
     path('<int:idReporte>/', obtenerReporteView, name='obtener-reporte'),
     path('listado/', listadoReportesView, name='listado-reportes'),
+    path('crear/', CrearReporteView, name='crear-reporte'),
     path('actualizar/<int:idReporte>/', actualizarReporteView, name='actualizar-reporte'),
     path('estado/<int:idReporte>/<str:estado>/', cambiarEstadoReporteView, name='cambiar-estado-reporte'),
+    path('admin/listado/', listadoReportesAdminView, name='listado-reportes-admin'),
 ]
 
+# Sub-Rutas de Tickets
+ticket_patterns = [
+    path('<int:idTicket>/', obtenerTicketID, name='obtener-ticket'),
+    path('listado/', listadoTicketsView, name='listado-tickets'),
+    path('crear/', CrearTicketView, name='crear-ticket'),
+    path('estado/<int:idTicket>/<str:estado>/', cambiarEstadoTicketView, name='cambiar-estado-reporte'),
+    path('tomar/<int:idTicket>/', usuarioAsignadoTicketView, name='tomar-ticket'),
+]
+
+# Sub-Rutas de PQRS
+pqrs_patterns = [
+    path('<int:idPqrs>/', obtenerPqrsID, name='obtener-pqrs'),
+    path('listado/', listadoPqrsView, name='listado-pqrs'),
+    path('crear/', CrearPqrsView, name='crear-pqrs'),
+    path('estado/<int:idPqrs>/<str:estado>/', cambiarEstadoPqrsView, name='cambiar-estado-reporte'),
+    path('tomar/<int:idPqrs>/', usuarioAsignadoPqrsView, name='tomar-pqrs'),
+]
 
 urlpatterns = [
     # Django admin
@@ -50,10 +79,18 @@ urlpatterns = [
     path('api/usuario/', include((usuario_patterns, 'usuarios'))),
     # Sesiones
     path('api/login/', LoginAPIView.as_view(), name='login'),
+    path('api/admin/login/', LoginAdminAPIView.as_view(), name='login-admin'),
     path('api/register/', RegisterAPIView.as_view(), name='register'),
     path('api/me/', get_user_data, name='me'),
+    path('api/token/refresh/', TokenRefreshView.as_view(), name='refresh-token'),
     # Documentos
     path('api/', include(documento_router.urls), name='documento'),
     # Reportes de documentos
     path('api/reporte/', include((reporte_patterns + reporte_router.urls, 'reportes'))),
+    # pqrs
+    path('api/pqrs/',include((pqrs_patterns + pqrs_router.urls, 'pqrs'))),
+    # ticket
+    path('api/ticket/',include((ticket_patterns + ticket_router.urls, 'tickets'))),
 ]
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

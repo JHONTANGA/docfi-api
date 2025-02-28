@@ -8,10 +8,12 @@ class Reporte(models.Model):
         Usuario,
         on_delete=models.DO_NOTHING
     )
-    fecha_reporte=models.DateTimeField()
+    fecha_reporte=models.DateTimeField(
+        auto_now_add=True
+    )
     ubicacion_perdida=models.CharField(
         max_length=256
-    )
+    ) 
     detalle_reporte=models.CharField(
         max_length=528,
         null=True,
