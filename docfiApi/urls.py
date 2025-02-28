@@ -18,6 +18,7 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from rest_framework_simplejwt.views import TokenRefreshView
 
 # Imports usuarios | sesiones
 from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView
@@ -81,6 +82,7 @@ urlpatterns = [
     path('api/admin/login/', LoginAdminAPIView.as_view(), name='login-admin'),
     path('api/register/', RegisterAPIView.as_view(), name='register'),
     path('api/me/', get_user_data, name='me'),
+    path('api/token/refresh/', TokenRefreshView.as_view(), name='refresh-token'),
     # Documentos
     path('api/', include(documento_router.urls), name='documento'),
     # Reportes de documentos
