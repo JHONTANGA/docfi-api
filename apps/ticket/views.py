@@ -142,7 +142,7 @@ def usuarioAsignadoTicketView(request, **kwargs):
     try:
         ticket = Ticket.objects.get(id=idTicket)
     except Ticket.DoesNotExist:
-        return Response({"detail": "No se ha encontrado un pqrs con este id"},status=status.HTTP_404_NOT_FOUND)
+        return Response({"detail": "No se ha encontrado un ticket con este id"},status=status.HTTP_404_NOT_FOUND)
     
     serializer = UsuarioAsignadoTicketSerializer(ticket, data={"tomado_por": request.user.id}, partial=True)
     
