@@ -150,9 +150,9 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=5),  # Tiempo de vida del token de acceso
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),  # Tiempo de vida del token de acceso
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),     # Tiempo de vida del token de refresco
-    'ROTATE_REFRESH_TOKENS': True,                   # Refrescar tokens en cada solicitud
+    'ROTATE_REFRESH_TOKENS': False,                   # Refrescar tokens en cada solicitud
     'BLACKLIST_AFTER_ROTATION': True,                # Invalidar tokens antiguos
     'ALGORITHM': 'HS256',                            # Algoritmo de encriptación
     'SIGNING_KEY': SECRET_KEY,                       # Clave de firma
