@@ -37,7 +37,10 @@ SECRET_KEY = os.getenv('SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = [".ngrok-free.app"]
+ALLOWED_HOSTS = [
+    "127.0.0.1",
+    ".ngrok-free.app"
+]
 
 
 # Application definition
