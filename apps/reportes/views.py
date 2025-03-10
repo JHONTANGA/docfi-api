@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 from rest_framework.decorators import permission_classes, api_view
 from rest_framework.response import Response
 from rest_framework import status
+from apps.usuarios.permissions import IsAdmin
 # Create your views here.
 class ReportesView(ModelViewSet):
     serializer_class = ReporteSerializer
@@ -22,7 +23,7 @@ class ReportesView(ModelViewSet):
 # Estados: en_revision, aprobado, no_probado, identidad_confirmada, entregado, archivado
 
 @api_view(['PATCH'])
-@permission_classes([IsAuthenticated, IsAdminUser])
+@permission_classes([IsAuthenticated, IsAdmin])
 def cambiarEstadoReporteView(self, **kwargs):
     # Obtener Argumentos de la petición
     idReporte = kwargs.get('idReporte')
@@ -60,7 +61,7 @@ def cambiarEstadoReporteView(self, **kwargs):
     return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated, IsAdminUser])
+@permission_classes([IsAuthenticated, IsAdmin])
 def listadoReportesAdminView(request, **kwargs):
     data = []
     nextPage = 1
@@ -202,7 +203,7 @@ def listadoReportesView(request, **kwargs):
 
 # Obtener reporte individual con id
 @api_view(['GET'])
-@permission_classes([IsAuthenticated, IsAdminUser])
+@permission_classes([IsAuthenticated, IsAdmin])
 def obtenerReporteView(request, **kwargs):
     # Obtener reporte
     idReporte = kwargs.get('idReporte','')

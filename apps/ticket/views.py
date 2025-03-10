@@ -22,12 +22,12 @@ class TicketView(ModelViewSet):
 # Obtener listado de tickets + busqueda
 @api_view(['GET'])
 # El permiso IsDesktop Valida si es admin o soporte
-@permission_classes([IsAuthenticated, IsDesktop])
+@permission_classes([IsAuthenticated, IsSoporte])
 def listadoTicketsAdminView(request, **kwargs):
     data = []
     nextPage = 1
     previousPage = 1
-    
+
     titulo = request.GET.get('titulo', '')
     estado = request.GET.get('estado', '').strip()
 

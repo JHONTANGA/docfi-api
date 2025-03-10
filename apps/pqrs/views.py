@@ -18,12 +18,12 @@ class PqrsView(ModelViewSet):
 
 # Obtener listado de pqrs + busqueda
 @api_view(['GET'])
-@permission_classes([IsAuthenticated, IsDesktop])
+@permission_classes([IsAuthenticated, IsSoporte])
 def listadoPqrsAdminView(request, **kwargs):
     data = []
     nextPage = 1
     previousPage = 1
-    
+
     titulo = request.GET.get('titulo', '')
     estado = request.GET.get('estado', '').strip()
 
