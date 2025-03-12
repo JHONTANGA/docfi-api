@@ -60,7 +60,8 @@ INSTALLED_APPS = [
     'apps.reportes',
     'apps.documentos',
     'apps.pqrs',
-    'apps.ticket'
+    'apps.ticket',
+    'apps.metricas'
 ]
 
 MIDDLEWARE = [
