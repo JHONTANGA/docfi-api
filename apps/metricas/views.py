@@ -47,58 +47,41 @@ def ObtenerMetricasGeneralAdminView(request, **kwargs):
         Total: sin filtros
     '''
 
-    ult_mes= hoy - timedelta(days=30)
-    ult_trim= hoy - timedelta(days=90)
-    ult_sem= hoy - timedelta(days=180)
-    ult_an= hoy - timedelta(days=365)
+    tiempo = hoy
 
-    '''
-        Realizar filtrado con base al valor del parametro del medTiempo
-        extraido del endpoint
 
-        Se obtienen todos los valores que se encuentren desde la fecha calculada hasta
-        el dia de hoy.
-    '''
+    # Establecer valores para calcular el tiempo
     match medTiempo:
         case 'mensual':
-            print(hoy)
-            print(ult_mes)
-            usuarios = usuarios.filter(date_joined__gte=ult_mes)
-            reportes = reportes.filter(fecha_reporte__gte=ult_mes)
-            reportesApr = reportesApr.filter(fecha_reporte__gte=ult_mes)
-            reportesNoApr = reportesApr.filter(fecha_reporte__gte=ult_mes)
-            reportesRev = reportesRev.filter(fecha_reporte__gte=ult_mes)
-            tickets = tickets.filter(fecha__gte=ult_mes)
-            pqrs = pqrs.filter(fecha__gte=ult_mes)
+            tiempo= hoy - timedelta(days=30)
+            
         case 'trimestral':
-            usuarios = usuarios.filter(date_joined__gte=ult_trim)
-            reportes = reportes.filter(fecha_reporte__gte=ult_trim)
-            reportesApr = reportesApr.filter(fecha_reporte__gte=ult_trim)
-            reportesNoApr = reportesApr.filter(fecha_reporte__gte=ult_trim)
-            reportesRev = reportesRev.filter(fecha_reporte__gte=ult_trim)
-            tickets = tickets.filter(fecha__gte=ult_trim)
-            pqrs = pqrs.filter(fecha__gte=ult_trim)
+            tiempo= hoy - timedelta(days=90)
+
         case 'semestral':
-            usuarios = usuarios.filter(date_joined__gte=ult_sem)
-            reportes = reportes.filter(fecha_reporte__gte=ult_sem)
-            reportesApr = reportesApr.filter(fecha_reporte__gte=ult_sem)
-            reportesNoApr = reportesApr.filter(fecha_reporte__gte=ult_sem)
-            reportesRev = reportesRev.filter(fecha_reporte__gte=ult_sem)
-            tickets = tickets.filter(fecha__gte=ult_sem)
-            pqrs = pqrs.filter(fecha__gte=ult_sem)
+            tiempo= hoy - timedelta(days=180)
+           
         case 'anual':
-            usuarios = usuarios.filter(date_joined__gte=ult_an)
-            reportes = reportes.filter(fecha_reporte__gte=ult_an)
-            reportesApr = reportesApr.filter(fecha_reporte__gte=ult_an)
-            reportesNoApr = reportesApr.filter(fecha_reporte__gte=ult_an)
-            reportesRev = reportesRev.filter(fecha_reporte__gte=ult_an)
-            tickets = tickets.filter(fecha__gte=ult_an)
-            pqrs = pqrs.filter(fecha__gte=ult_an)
+            tiempo= hoy - timedelta(days=365)
         # Si se especifica que se desea el total de datos no se aplicarán filtros adicionales
         case 'total':
             pass
         case _:
             return Response({'detail': 'No se ha especificado una medida de tiempo valida.'}, status=status.HTTP_400_BAD_REQUEST)
+    
+    '''
+        Realizar filtrado con base al valor conseguido en el match
+
+        Se obtienen todos los valores que se encuentren desde la fecha calculada hasta
+        el dia de hoy.
+    '''
+    usuarios = usuarios.filter(date_joined__gte=tiempo)
+    reportes = reportes.filter(fecha_reporte__gte=tiempo)
+    reportesApr = reportesApr.filter(fecha_reporte__gte=tiempo)
+    reportesNoApr = reportesApr.filter(fecha_reporte__gte=tiempo)
+    reportesRev = reportesRev.filter(fecha_reporte__gte=tiempo)
+    tickets = tickets.filter(fecha__gte=tiempo)
+    pqrs = pqrs.filter(fecha__gte=tiempo)
     
     # Establecer el numero de registros despues de realizar todos los filtros
     numUsuarios = usuarios.count()
