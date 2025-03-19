@@ -29,10 +29,12 @@ from routers.reportesRouter import reporte_router
 from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, listadoReportesView, listadoReportesAdminView, CrearReporteView, actualizarReporteView
 # Imports pqrs
 from routers.pqrsRouter import pqrs_router 
-from apps.pqrs.views import listadoPqrsView, obtenerPqrsID, CrearPqrsView, cambiarEstadoPqrsView, usuarioAsignadoPqrsView
+from apps.pqrs.views import listadoPqrsAdminView, obtenerPqrsID, CrearPqrsView, cambiarEstadoPqrsView, usuarioAsignadoPqrsView
 # Imports ticket
 from routers.ticketRouter import ticket_router 
-from apps.ticket.views import listadoTicketsView, obtenerTicketID, CrearTicketView, cambiarEstadoTicketView, usuarioAsignadoTicketView
+from apps.ticket.views import listadoTicketsAdminView, obtenerTicketID, CrearTicketView, cambiarEstadoTicketView, usuarioAsignadoTicketView
+# Imports Métricas
+from apps.metricas.views import ObtenerMetricasGeneralAdminView
 
 # Sub-Rutas de usuarios
 usuario_patterns = [
@@ -57,19 +59,26 @@ reporte_patterns = [
 # Sub-Rutas de Tickets
 ticket_patterns = [
     path('<int:idTicket>/', obtenerTicketID, name='obtener-ticket'),
-    path('listado/', listadoTicketsView, name='listado-tickets'),
+    #path('listado/', listadoTicketsView, name='listado-tickets'),
     path('crear/', CrearTicketView, name='crear-ticket'),
     path('estado/<int:idTicket>/<str:estado>/', cambiarEstadoTicketView, name='cambiar-estado-reporte'),
     path('tomar/<int:idTicket>/', usuarioAsignadoTicketView, name='tomar-ticket'),
+    path('admin/listado/', listadoTicketsAdminView, name='listado-tickets-admin'),
 ]
 
 # Sub-Rutas de PQRS
 pqrs_patterns = [
     path('<int:idPqrs>/', obtenerPqrsID, name='obtener-pqrs'),
-    path('listado/', listadoPqrsView, name='listado-pqrs'),
+    #path('listado/', listadoPqrsView, name='listado-pqrs'),
     path('crear/', CrearPqrsView, name='crear-pqrs'),
     path('estado/<int:idPqrs>/<str:estado>/', cambiarEstadoPqrsView, name='cambiar-estado-reporte'),
     path('tomar/<int:idPqrs>/', usuarioAsignadoPqrsView, name='tomar-pqrs'),
+    path('admin/listado/', listadoPqrsAdminView, name='listado-pqrs-admin'),
+]
+
+# Sub-Rutas de Métricas
+metricas_patterns = [
+    path('admin/general/<str:medTiempo>/', ObtenerMetricasGeneralAdminView, name='obtener-metricas-general-admin')
 ]
 
 urlpatterns = [
@@ -91,6 +100,8 @@ urlpatterns = [
     path('api/pqrs/',include((pqrs_patterns + pqrs_router.urls, 'pqrs'))),
     # ticket
     path('api/ticket/',include((ticket_patterns + ticket_router.urls, 'tickets'))),
+    # métricas
+    path('api/metricas/', include((metricas_patterns, 'metricas')))
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

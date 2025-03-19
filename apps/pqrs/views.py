@@ -18,18 +18,24 @@ class PqrsView(ModelViewSet):
 
 # Obtener listado de pqrs + busqueda
 @api_view(['GET'])
-@permission_classes([IsAuthenticated, IsDesktop])
-def listadoPqrsView(request, **kwargs):
+@permission_classes([IsAuthenticated, IsSoporte])
+def listadoPqrsAdminView(request, **kwargs):
     data = []
     nextPage = 1
     previousPage = 1
-    titulo = request.GET.get('titulo', '')
 
-    if titulo == '':
-        pqrs = Pqrs.objects.filter()
-    else:
-        # Filtrar los pqrs por titulo ingresado en busqueda
-        pqrs = Pqrs.objects.filter(titulo__icontains=titulo)
+    titulo = request.GET.get('titulo', '')
+    estado = request.GET.get('estado', '').strip()
+
+    pqrs = Pqrs.objects.all()
+
+    # Filtrar los pqrs por titulo ingresado en busqueda
+    if titulo:
+        pqrs = pqrs.filter(titulo__icontains=titulo)
+
+    # Filtrar los pqrs por estado en caso de estar presente
+    if estado:
+        pqrs = pqrs.filter(estado=estado)
 
     # Paginación
     page = request.GET.get('page', 1)
@@ -52,8 +58,8 @@ def listadoPqrsView(request, **kwargs):
         'data': serializer.data,
         'count': paginator.count,
         'numpages': paginator.num_pages,
-        'nextlink': 'pqrs/listado/?titulo=' + titulo + '&page=' + str(nextPage),
-        'prevlink': 'pqrs/listado/?titulo=' + titulo + '&page=' + str(previousPage)
+        'nextlink': f'pqrs/admin/listado/?titulo={titulo}&estado={estado}&page={nextPage}',
+        'prevlink': f'pqrs/admin/listado/?titulo={titulo}&estado={estado}&page={previousPage}',
     })
 
 # Obtener datos de pqrs por ID
