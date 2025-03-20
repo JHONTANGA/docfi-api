@@ -33,6 +33,8 @@ from apps.pqrs.views import listadoPqrsAdminView, obtenerPqrsID, CrearPqrsView, 
 # Imports ticket
 from routers.ticketRouter import ticket_router 
 from apps.ticket.views import listadoTicketsAdminView, obtenerTicketID, CrearTicketView, cambiarEstadoTicketView, usuarioAsignadoTicketView
+# Imports Métricas
+from apps.metricas.views import ObtenerMetricasGeneralAdminView
 
 # Sub-Rutas de usuarios
 usuario_patterns = [
@@ -74,6 +76,11 @@ pqrs_patterns = [
     path('admin/listado/', listadoPqrsAdminView, name='listado-pqrs-admin'),
 ]
 
+# Sub-Rutas de Métricas
+metricas_patterns = [
+    path('admin/general/<str:medTiempo>/', ObtenerMetricasGeneralAdminView, name='obtener-metricas-general-admin')
+]
+
 urlpatterns = [
     # Django admin
     path('admin/', admin.site.urls),
@@ -93,6 +100,8 @@ urlpatterns = [
     path('api/pqrs/',include((pqrs_patterns + pqrs_router.urls, 'pqrs'))),
     # ticket
     path('api/ticket/',include((ticket_patterns + ticket_router.urls, 'tickets'))),
+    # métricas
+    path('api/metricas/', include((metricas_patterns, 'metricas')))
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
