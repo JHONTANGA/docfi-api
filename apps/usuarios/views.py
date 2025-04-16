@@ -13,6 +13,7 @@ from apps.usuarios.models import Usuario
 from apps.usuarios.permissions import IsAdmin, IsSoporte, IsDesktop
 
 class LoginAPIView(APIView):
+    
     def post(self, request, *args, **kwargs):
         # Obtener datos de la petición
         username = request.data.get('username')
@@ -123,6 +124,15 @@ def get_user_data(request):
             'id': user.id,
             'username': user.username,
             'email': user.email,
+            'first_name': user.first_name,
+            'last_name': user.last_name,
+            'email': user.email,
+            'telefono': user.telefono,
+            'direccion': user.direccion,
+            'tipo_documento': user.tipo_documento,
+            'numero_documento': user.numero_documento,
+            'fecha_nacimiento': user.fecha_nacimiento,
+            'direccion': user.direccion,
             'tipo_usuario': user.tipo_usuario
         }, status=status.HTTP_200_OK)
     return Response({'message': 'No autenticado'}, status=401)
