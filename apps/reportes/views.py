@@ -60,6 +60,7 @@ def cambiarEstadoReporteView(self, **kwargs):
                 return Response({"detail": "Estado no valido, Opciones: en_revision, aprobado, no_probado, identidad_confirmada, entregado, archivado"},status=status.HTTP_400_BAD_REQUEST)
     return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
 
+
 # Obtener listado de los reportes para admin
 @api_view(['GET'])
 @permission_classes([IsAuthenticated, IsAdmin])
@@ -111,7 +112,6 @@ def listadoReportesAdminView(request, **kwargs):
             'nombre_propietario': documento.nombre_propietario,
             'foto_url': foto_url
         }
-
         reporte_data = ReporteSerializer(r, context={'request': request}).data
         reporte_data['documento'] = documento_data
 
@@ -122,7 +122,6 @@ def listadoReportesAdminView(request, **kwargs):
         nextPage = data.next_page_number()
     if data.has_previous():
         previousPage = data.previous_page_number()
-
     return Response({
         'data': reportes_con_documento,
         'count': paginator.count,
