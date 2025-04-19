@@ -60,29 +60,21 @@ def cambiarEstadoReporteView(self, **kwargs):
                 return Response({"detail": "Estado no valido, Opciones: en_revision, aprobado, no_probado, identidad_confirmada, entregado, archivado"},status=status.HTTP_400_BAD_REQUEST)
     return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
 
+#obtener listado de los resportes para admin
 @api_view(['GET'])
-@permission_classes([IsAuthenticated, IsAdmin])
+@permission_classes([IsAuthenticated, IsAdmin])  
 def listadoReportesAdminView(request, **kwargs):
     data = []
     nextPage = 1
     previousPage = 1
-    numdoc = request.GET.get('numero_documento', '').strip()
-    estado = request.GET.get('estado', '').strip()
+    numdoc = request.GET.get('numero_documento', '')
 
-    # Filtrado base
-    reporte = Reporte.objects.all()
-
-    # Filtrar por número de documento si se proporciona
-    if numdoc:
+    if numdoc == '':
+        reporte = Reporte.objects.all()
+    else:
         documentos = Documento.objects.filter(numero_documento__icontains=numdoc)
-        documento_ids = documentos.values_list('id', flat=True)  # Lista de IDs
-        reporte = reporte.filter(id_documento__in=documento_ids)
-
-    # Filtrar por estado si se proporciona
-    if estado:
-        reporte = reporte.filter(estado=estado)
-
-    # Paginación
+        documento_ids = [documento.id for documento in documentos]
+        reporte = Reporte.objects.filter(id_documento__in=documento_ids)
     page = request.GET.get('page', 1)
     paginator = Paginator(reporte, 10)
     try:
@@ -92,26 +84,19 @@ def listadoReportesAdminView(request, **kwargs):
     except EmptyPage:
         data = paginator.page(paginator.num_pages)
 
-    # Incluir los datos del Documento en la respuesta
     reportes_con_documento = []
-  
-    for r in data:
-        documento_data = r.id_documento.numero_documento  # Número de documento completo
-        longitud_documento = len(documento_data)
 
-        # Aplicar la censura (dejar solo las últimas 3 cifras)
-        if longitud_documento > 3:
-            documento_censurado = '*' * (longitud_documento - 3) + documento_data[-3:]
-        else:
-            documento_censurado = documento_data  
+    for r in data:
+        documento = r.id_documento
+        foto_url = documento.foto_documento.url if documento.foto_documento else None
 
         documento_data = {
-            'tipo_documento': r.id_documento.tipo_documento,
-            'numero_documento': documento_censurado,
-            'nombre_propietario': r.id_documento.nombre_propietario,
+            'tipo_documento': documento.tipo_documento,
+            'numero_documento': documento.numero_documento,
+            'nombre_propietario': documento.nombre_propietario,
+            'foto_url': foto_url
         }
 
-        # Serializar el reporte y agregar el Documento relacionado
         reporte_data = ReporteSerializer(r, context={'request': request}).data
         reporte_data['documento'] = documento_data
 
@@ -126,10 +111,9 @@ def listadoReportesAdminView(request, **kwargs):
         'data': reportes_con_documento,
         'count': paginator.count,
         'numpages': paginator.num_pages,
-        'nextlink': f'reporte/listado/?numero_documento={numdoc}&estado={estado}&page={nextPage}',
-        'prevlink': f'reporte/listado/?numero_documento={numdoc}&estado={estado}&page={previousPage}',
+        'nextlink': f'reporte/admin/?numero_documento={numdoc}&page={nextPage}',
+        'prevlink': f'reporte/admin/?numero_documento={numdoc}&page={previousPage}'
     })
-
 
 # Obtener listado general de reportes
 @api_view(['GET'])
@@ -201,9 +185,10 @@ def listadoReportesView(request, **kwargs):
         'prevlink': 'reporte/listado/?numero_documento=' + numdoc + '&page=' + str(previousPage)
     })
 
+
 # Obtener reporte individual con id
 @api_view(['GET'])
-@permission_classes([IsAuthenticated, IsAdmin])
+@permission_classes([IsAuthenticated])
 def obtenerReporteView(request, **kwargs):
     # Obtener reporte
     idReporte = kwargs.get('idReporte','')
@@ -237,6 +222,41 @@ def obtenerReporteView(request, **kwargs):
     return Response({
         'data': reporte_con_documento,
     })
+
+# Obtener reporte individual con id para Admin
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, IsAdmin])
+def obtenerReporteAdminView(request, **kwargs):
+    # Obtener reporte
+    idReporte = kwargs.get('idReporte', '')
+    reporte = Reporte.objects.get(id=idReporte)
+
+    reporte_con_documento = []
+
+    documento = reporte.id_documento
+
+    if documento.foto_documento:
+        foto_url = documento.foto_documento.url  # esto da la ruta relativa
+    else:
+        foto_url = None
+
+    documento_data = {
+        'tipo_documento': documento.tipo_documento,
+        'numero_documento': documento.numero_documento, 
+        'nombre_propietario': documento.nombre_propietario,
+        'foto_url': foto_url 
+    }
+
+    # Serializar el reporte y agregar el Documento relacionado
+    reporte_data = ReporteSerializer(reporte, context={'request': request}).data
+    reporte_data['documento'] = documento_data
+
+    reporte_con_documento.append(reporte_data)
+
+    return Response({
+        'data': reporte_con_documento,
+    })
+
 
 
 # Modificar / actualizar reporte
