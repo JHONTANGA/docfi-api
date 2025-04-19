@@ -46,7 +46,7 @@ usuario_patterns = [
     path('actualizar/<int:idUsuario>/', actualizarUsuarioView, name='actualizar-usuario'),
 ]
 
-# Sub-Rutas de reportes
+# Sub-Rutas de reportes 
 reporte_patterns = [
     path('<int:idReporte>/', obtenerReporteView, name='obtener-reporte'),
     path('admin/<int:idReporte>/', obtenerReporteAdminView, name='obtener-reporte-Admin'),
@@ -55,6 +55,7 @@ reporte_patterns = [
     path('actualizar/<int:idReporte>/', actualizarReporteView, name='actualizar-reporte'),
     path('estado/<int:idReporte>/<str:estado>/', cambiarEstadoReporteView, name='cambiar-estado-reporte'),
     path('admin/listado/', listadoReportesAdminView, name='listado-reportes-admin'),
+
 ]
 
 # Sub-Rutas de Tickets

@@ -60,21 +60,37 @@ def cambiarEstadoReporteView(self, **kwargs):
                 return Response({"detail": "Estado no valido, Opciones: en_revision, aprobado, no_probado, identidad_confirmada, entregado, archivado"},status=status.HTTP_400_BAD_REQUEST)
     return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
 
-#obtener listado de los resportes para admin
+# Obtener listado de los reportes para admin
 @api_view(['GET'])
-@permission_classes([IsAuthenticated, IsAdmin])  
+@permission_classes([IsAuthenticated, IsAdmin])
 def listadoReportesAdminView(request, **kwargs):
     data = []
     nextPage = 1
     previousPage = 1
-    numdoc = request.GET.get('numero_documento', '')
 
-    if numdoc == '':
-        reporte = Reporte.objects.all()
-    else:
-        documentos = Documento.objects.filter(numero_documento__icontains=numdoc)
-        documento_ids = [documento.id for documento in documentos]
-        reporte = Reporte.objects.filter(id_documento__in=documento_ids)
+    numdoc = request.GET.get('numero_documento', '').strip()
+    estado = request.GET.get('estado', '').strip()
+
+    ESTADOS_VALIDOS = [
+        'en_revision',
+        'aprobado',
+        'no_aprobado',
+        'identidad_confirmada',
+        'entregado',
+        'archivado',
+    ]
+
+    reporte = Reporte.objects.select_related('id_documento').all()
+
+    if numdoc:
+        reporte = reporte.filter(id_documento__numero_documento__icontains=numdoc)
+
+    if estado in ESTADOS_VALIDOS:
+        reporte = reporte.filter(estado=estado)
+    elif estado:  
+        reporte = reporte.filter(estado='en_revision')
+        estado = 'en_revision'
+
     page = request.GET.get('page', 1)
     paginator = Paginator(reporte, 10)
     try:
@@ -85,7 +101,6 @@ def listadoReportesAdminView(request, **kwargs):
         data = paginator.page(paginator.num_pages)
 
     reportes_con_documento = []
-
     for r in data:
         documento = r.id_documento
         foto_url = documento.foto_documento.url if documento.foto_documento else None
@@ -102,6 +117,7 @@ def listadoReportesAdminView(request, **kwargs):
 
         reportes_con_documento.append(reporte_data)
 
+    query_params = f"numero_documento={numdoc}&estado={estado}"
     if data.has_next():
         nextPage = data.next_page_number()
     if data.has_previous():
@@ -111,9 +127,11 @@ def listadoReportesAdminView(request, **kwargs):
         'data': reportes_con_documento,
         'count': paginator.count,
         'numpages': paginator.num_pages,
-        'nextlink': f'reporte/admin/?numero_documento={numdoc}&page={nextPage}',
-        'prevlink': f'reporte/admin/?numero_documento={numdoc}&page={previousPage}'
+        'nextlink': f'reporte/admin/?{query_params}&page={nextPage}',
+        'prevlink': f'reporte/admin/?{query_params}&page={previousPage}',
     })
+
+
 
 # Obtener listado general de reportes
 @api_view(['GET'])

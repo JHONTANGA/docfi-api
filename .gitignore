@@ -13,3 +13,5 @@ __pycache__/
 /apps/ticket/__pycache__/
 /docfiapi/__pycache__/
 ngrok.exe
+/media/documentos/
+/media/tickets/
