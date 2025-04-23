@@ -255,7 +255,7 @@ def obtenerReporteAdminView(request, **kwargs):
     documento = reporte.id_documento
 
     if documento.foto_documento:
-        foto_url = documento.foto_documento.url  # esto da la ruta relativa
+            foto_url = request.build_absolute_uri(documento.foto_documento.url)
     else:
         foto_url = None
 
