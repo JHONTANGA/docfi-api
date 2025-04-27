@@ -157,7 +157,8 @@ def obtenerUsuarioID(request, idUsuario):
         'tipo_documento': usuario.tipo_documento,
         'numero_documento': usuario.numero_documento,
         'fecha_nacimiento': usuario.fecha_nacimiento,
-        'tipo_usuario': usuario.tipo_usuario
+        'tipo_usuario': usuario.tipo_usuario,
+        'is_active': usuario.is_active,
     }, status=status.HTTP_200_OK)
 
 
@@ -203,7 +204,7 @@ def listadoUsuariosView(request, **kwargs):
 
 # Activar Usuario
 @api_view(['PATCH'])
-@permission_classes([IsAuthenticated, IsAdminUser])
+@permission_classes([IsAuthenticated, IsAdmins])
 def activarUsuarioView(self, **kwargs):
     # Obtener Argumentos de la petición
     idUsuario = kwargs.get('idUsuario')
@@ -218,7 +219,7 @@ def activarUsuarioView(self, **kwargs):
 
 # Desactivar Usuario
 @api_view(['PATCH'])
-@permission_classes([IsAuthenticated, IsAdminUser])
+@permission_classes([IsAuthenticated, IsAdmins])
 def desactivarUsuarioView(self, **kwargs):
     # Obtener Argumentos de la petición
     idUsuario = kwargs.get('idUsuario')
@@ -235,7 +236,7 @@ def desactivarUsuarioView(self, **kwargs):
 # Recibe ID del usuario y el rol como string
 # Roles: usuario, soporte, admin
 @api_view(['PATCH'])
-@permission_classes([IsAuthenticated, IsAdminUser])
+@permission_classes([IsAuthenticated, IsAdmins])
 def cambiarRolUsuarioView(self, **kwargs):
     # Obtener Argumentos de la petición
     idUsuario = kwargs.get('idUsuario')

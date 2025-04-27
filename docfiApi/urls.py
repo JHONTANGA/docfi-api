@@ -55,7 +55,6 @@ reporte_patterns = [
     path('actualizar/<int:idReporte>/', actualizarReporteView, name='actualizar-reporte'),
     path('estado/<int:idReporte>/<str:estado>/', cambiarEstadoReporteView, name='cambiar-estado-reporte'),
     path('admin/listado/', listadoReportesAdminView, name='listado-reportes-admin'),
-
 ]
 
 # Sub-Rutas de Tickets
