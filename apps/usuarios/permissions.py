@@ -16,3 +16,10 @@ class IsSoporte(permissions.BasePermission):
 class IsDesktop(permissions.BasePermission):
     def has_permission(self, request, view):
         return request.user and request.user.is_authenticated and request.user.tipo_usuario in ['soporte', 'admin']
+    
+class IsAdmins(permissions.BasePermission):
+    def has_permission(self, request, view):
+        if not request.user or not request.user.is_authenticated:
+            return False
+        tipo_usuario = getattr(request.user, 'tipo_usuario', None)
+        return tipo_usuario == 'admin' or request.user.is_staff

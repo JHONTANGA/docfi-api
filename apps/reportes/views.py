@@ -104,13 +104,14 @@ def listadoReportesAdminView(request, **kwargs):
     reportes_con_documento = []
     for r in data:
         documento = r.id_documento
-        foto_url = documento.foto_documento.url if documento.foto_documento else None
+        # Construir la URL completa
+        foto_url = request.build_absolute_uri(documento.foto_documento.url) if documento.foto_documento else None
 
         documento_data = {
             'tipo_documento': documento.tipo_documento,
             'numero_documento': documento.numero_documento,
             'nombre_propietario': documento.nombre_propietario,
-            'foto_url': foto_url
+            'foto_url': foto_url  # Ahora contiene la URL completa
         }
         reporte_data = ReporteSerializer(r, context={'request': request}).data
         reporte_data['documento'] = documento_data
@@ -129,6 +130,7 @@ def listadoReportesAdminView(request, **kwargs):
         'nextlink': f'reporte/admin/?{query_params}&page={nextPage}',
         'prevlink': f'reporte/admin/?{query_params}&page={previousPage}',
     })
+
 
 
 
@@ -253,7 +255,7 @@ def obtenerReporteAdminView(request, **kwargs):
     documento = reporte.id_documento
 
     if documento.foto_documento:
-        foto_url = documento.foto_documento.url  # esto da la ruta relativa
+            foto_url = request.build_absolute_uri(documento.foto_documento.url)
     else:
         foto_url = None
 
