@@ -9,6 +9,7 @@ from apps.reportes.models import Reporte
 from apps.ticket.models import Ticket
 from apps.pqrs.models import Pqrs
 from datetime import datetime, timedelta
+from apps.usuarios.permissions import IsAdmins
 # Create your views here.
 
 ''' 
@@ -18,7 +19,7 @@ from datetime import datetime, timedelta
     los valores se actualizan al pasar del tiempo debido al filtrado. 
 '''
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated,IsAdmins])
 def ObtenerMetricasGeneralAdminView(request, **kwargs):
     user=request.user
     # diario | mensual | trimestral | semestral | anual | total (defecto)
@@ -52,6 +53,12 @@ def ObtenerMetricasGeneralAdminView(request, **kwargs):
 
     # Establecer valores para calcular el tiempo
     match medTiempo:
+        case 'diario':
+            tiempo = hoy - timedelta(days=1)
+    
+        case 'semanal':
+            tiempo = hoy - timedelta(days=7)
+
         case 'mensual':
             tiempo= hoy - timedelta(days=30)
             
