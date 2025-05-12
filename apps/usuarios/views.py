@@ -10,9 +10,10 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from apps.usuarios.serializers import UsuarioRegisterSerializer, UsuarioListadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer
 from apps.usuarios.models import Usuario
-from apps.usuarios.permissions import IsAdmin, IsSoporte, IsDesktop
+from apps.usuarios.permissions import IsAdmin, IsSoporte, IsDesktop,IsAdmins
 
 class LoginAPIView(APIView):
+    
     def post(self, request, *args, **kwargs):
         # Obtener datos de la petición
         username = request.data.get('username')
@@ -123,6 +124,15 @@ def get_user_data(request):
             'id': user.id,
             'username': user.username,
             'email': user.email,
+            'first_name': user.first_name,
+            'last_name': user.last_name,
+            'email': user.email,
+            'telefono': user.telefono,
+            'direccion': user.direccion,
+            'tipo_documento': user.tipo_documento,
+            'numero_documento': user.numero_documento,
+            'fecha_nacimiento': user.fecha_nacimiento,
+            'direccion': user.direccion,
             'tipo_usuario': user.tipo_usuario
         }, status=status.HTTP_200_OK)
     return Response({'message': 'No autenticado'}, status=401)
@@ -130,25 +140,31 @@ def get_user_data(request):
 # Obtener datos de usuario por ID
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
-def obtenerUsuarioID(self, **kwargs):
-    # Obtener Argumentos de la petición
-    idUsuario = kwargs.get('idUsuario')
-
+def obtenerUsuarioID(request, idUsuario):
     try:
         usuario = Usuario.objects.get(id=idUsuario)
     except Usuario.DoesNotExist:
-        return Response({"Detail": "Usuario no encontrado"}, status=status.HTTP_404_NOT_FOUND)
-    
+        return Response({"detail": "Usuario no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+
     return Response({
-        "first_name": usuario.first_name,
-        "last_name": usuario.last_name,
-        "telefono": usuario.telefono,
-        "email": usuario.email
+        'id': usuario.id,
+        'username': usuario.username,
+        'email': usuario.email,
+        'first_name': usuario.first_name,
+        'last_name': usuario.last_name,
+        'telefono': usuario.telefono,
+        'direccion': usuario.direccion,
+        'tipo_documento': usuario.tipo_documento,
+        'numero_documento': usuario.numero_documento,
+        'fecha_nacimiento': usuario.fecha_nacimiento,
+        'tipo_usuario': usuario.tipo_usuario,
+        'is_active': usuario.is_active,
     }, status=status.HTTP_200_OK)
+
 
 # Obtener listado de usuarios + busqueda
 @api_view(['GET'])
-@permission_classes([IsAuthenticated, IsAdminUser])
+@permission_classes([IsAuthenticated,IsAdmins])
 def listadoUsuariosView(request, **kwargs):
     data = []
     nextPage = 1
@@ -188,7 +204,7 @@ def listadoUsuariosView(request, **kwargs):
 
 # Activar Usuario
 @api_view(['PATCH'])
-@permission_classes([IsAuthenticated, IsAdminUser])
+@permission_classes([IsAuthenticated, IsAdmins])
 def activarUsuarioView(self, **kwargs):
     # Obtener Argumentos de la petición
     idUsuario = kwargs.get('idUsuario')
@@ -203,7 +219,7 @@ def activarUsuarioView(self, **kwargs):
 
 # Desactivar Usuario
 @api_view(['PATCH'])
-@permission_classes([IsAuthenticated, IsAdminUser])
+@permission_classes([IsAuthenticated, IsAdmins])
 def desactivarUsuarioView(self, **kwargs):
     # Obtener Argumentos de la petición
     idUsuario = kwargs.get('idUsuario')
@@ -220,7 +236,7 @@ def desactivarUsuarioView(self, **kwargs):
 # Recibe ID del usuario y el rol como string
 # Roles: usuario, soporte, admin
 @api_view(['PATCH'])
-@permission_classes([IsAuthenticated, IsAdminUser])
+@permission_classes([IsAuthenticated, IsAdmins])
 def cambiarRolUsuarioView(self, **kwargs):
     # Obtener Argumentos de la petición
     idUsuario = kwargs.get('idUsuario')

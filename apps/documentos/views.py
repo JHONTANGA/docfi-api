@@ -7,4 +7,4 @@ from rest_framework.permissions import IsAuthenticated
 class DocumentosView(ModelViewSet):
     serializer_class = DocumentoSerializer
     permission_classes = [IsAuthenticated]
-    queryset = Documento.objects.all()
+    queryset = Documento.objects.all()  
