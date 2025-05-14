@@ -9,7 +9,7 @@ from apps.reportes.models import Reporte
 from apps.ticket.models import Ticket
 from apps.pqrs.models import Pqrs
 from datetime import datetime, timedelta
-from apps.usuarios.permissions import IsAdmins
+from apps.usuarios.permissions import IsAdmins,IsDesktop
 # Create your views here.
 
 ''' 
@@ -19,7 +19,7 @@ from apps.usuarios.permissions import IsAdmins
     los valores se actualizan al pasar del tiempo debido al filtrado. 
 '''
 @api_view(['GET'])
-@permission_classes([IsAuthenticated,IsAdmins])
+@permission_classes([IsAuthenticated,IsDesktop])
 def ObtenerMetricasGeneralAdminView(request, **kwargs):
     user=request.user
     # diario | mensual | trimestral | semestral | anual | total (defecto)
