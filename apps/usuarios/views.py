@@ -11,6 +11,7 @@ from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from apps.usuarios.serializers import UsuarioRegisterSerializer, UsuarioListadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer
 from apps.usuarios.models import Usuario
 from apps.usuarios.permissions import IsAdmin, IsSoporte, IsDesktop,IsAdmins
+from apps.auditoria.middleware.auditoria_user import set_current_user
 
 class LoginAPIView(APIView):
     
@@ -205,7 +206,8 @@ def listadoUsuariosView(request, **kwargs):
 # Activar Usuario
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated, IsAdmins])
-def activarUsuarioView(self, **kwargs):
+def activarUsuarioView(request, **kwargs):
+    set_current_user(request.user)
     # Obtener Argumentos de la petición
     idUsuario = kwargs.get('idUsuario')
     try:
@@ -220,7 +222,8 @@ def activarUsuarioView(self, **kwargs):
 # Desactivar Usuario
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated, IsAdmins])
-def desactivarUsuarioView(self, **kwargs):
+def desactivarUsuarioView(request, **kwargs):
+    set_current_user(request.user)
     # Obtener Argumentos de la petición
     idUsuario = kwargs.get('idUsuario')
     try:
@@ -237,7 +240,8 @@ def desactivarUsuarioView(self, **kwargs):
 # Roles: usuario, soporte, admin
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated, IsAdmins])
-def cambiarRolUsuarioView(self, **kwargs):
+def cambiarRolUsuarioView(request, **kwargs):
+    set_current_user(request.user)
     # Obtener Argumentos de la petición
     idUsuario = kwargs.get('idUsuario')
     rol = kwargs.get('rol')
@@ -270,6 +274,7 @@ def cambiarRolUsuarioView(self, **kwargs):
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated])
 def actualizarUsuarioView(request, **kwargs):
+    set_current_user(request.user)    
     # Obtener Argumentos de la petición
     idUsuario = kwargs.get('idUsuario')
 

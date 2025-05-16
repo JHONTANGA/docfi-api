@@ -58,7 +58,8 @@ INSTALLED_APPS = [
     'apps.documentos',
     'apps.pqrs',
     'apps.ticket',
-    'apps.metricas'
+    'apps.metricas',
+    'apps.auditoria'
 ]
 
 MIDDLEWARE = [
@@ -70,6 +71,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'apps.auditoria.middleware.auditoria_user.AuditoriaUserMiddleware',
 ]
 
 ROOT_URLCONF = 'docfiApi.urls'
