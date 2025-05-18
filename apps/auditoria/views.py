@@ -11,7 +11,7 @@ def obtenerAuditoria(request, **kwargs):
     usuario_id = request.GET.get('usuario', '').strip()
     modelo = request.GET.get('modelo', '').strip()
 
-    queryset = Auditoria.objects.filter(accion__in=['modificado', 'eliminado']).order_by('-fecha')
+    queryset = Auditoria.objects.filter(accion__in=['modificado', 'eliminado','creado']).order_by('fecha')
 
     if usuario_id:
         queryset = queryset.filter(usuario__id=usuario_id)

@@ -83,6 +83,7 @@ metricas_patterns = [
     path('admin/general/<str:medTiempo>/', ObtenerMetricasGeneralAdminView, name='obtener-metricas-general-admin')
 ]
 
+# auditoria
 auditorias_patterns=[
     path('admin/listado/', obtenerAuditoria, name='auditoria-filtro'),
 ]
