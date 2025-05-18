@@ -4,19 +4,38 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from apps.auditoria.models import Auditoria
 from apps.usuarios.permissions import IsAdmins
+from datetime import timedelta
+from django.utils import timezone
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated, IsAdmins])
 def obtenerAuditoria(request, **kwargs):
     usuario_id = request.GET.get('usuario', '').strip()
     modelo = request.GET.get('modelo', '').strip()
+    rango = request.GET.get('rango', '').strip().lower() 
 
-    queryset = Auditoria.objects.filter(accion__in=['modificado', 'eliminado','creado']).order_by('fecha')
+    queryset = Auditoria.objects.filter(accion__in=['modificado', 'eliminado', 'creado']).order_by('fecha')
 
     if usuario_id:
         queryset = queryset.filter(usuario__id=usuario_id)
     if modelo:
         queryset = queryset.filter(modelo_afectado__icontains=modelo)
+
+    # filtro por rango de fecha
+    ahora = timezone.now()
+
+    if rango == '1semana':
+        fecha_inicio = ahora - timedelta(weeks=1)
+        queryset = queryset.filter(fecha__gte=fecha_inicio)
+    elif rango == '1mes':
+        fecha_inicio = ahora - timedelta(days=30)
+        queryset = queryset.filter(fecha__gte=fecha_inicio)
+    elif rango == '3meses':
+        fecha_inicio = ahora - timedelta(days=90)
+        queryset = queryset.filter(fecha__gte=fecha_inicio)
+    elif rango == '1año' or rango == '1anio':
+        fecha_inicio = ahora - timedelta(days=365)
+        queryset = queryset.filter(fecha__gte=fecha_inicio)
 
     page = request.GET.get('page', 1)
     paginator = Paginator(queryset, 20)
@@ -28,7 +47,6 @@ def obtenerAuditoria(request, **kwargs):
     except EmptyPage:
         data = paginator.page(paginator.num_pages)
 
-    # Aquí podrías usar un serializer, o crear el dict manualmente como quieras
     resultado = [{
         "id": auditoria.id,
         "usuario": auditoria.usuario.username if auditoria.usuario else None,
@@ -42,7 +60,6 @@ def obtenerAuditoria(request, **kwargs):
     nextPage = data.next_page_number() if data.has_next() else None
     prevPage = data.previous_page_number() if data.has_previous() else None
 
-    # Construcción simple de links para siguiente y anterior página
     base_url = request.build_absolute_uri(request.path)
     query_params = request.GET.copy()
 
