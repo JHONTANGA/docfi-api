@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.views import APIView
 from apps.usuarios.permissions import IsDesktop, IsSoporte
+from apps.auditoria.middleware.auditoria_user import set_current_user
 
 # Create your views here.
 class PqrsView(ModelViewSet):
@@ -90,6 +91,7 @@ def obtenerPqrsID(self, **kwargs):
 @permission_classes([IsAuthenticated])
 def CrearPqrsView(request, **kwargs):
     serializer = PqrsSerializer(data=request.data)
+    set_current_user(request.user)
     if serializer.is_valid():
         serializer.save(estado='Espera')
         return Response({"message": "PQRS creado exitosamente."}, status=status.HTTP_201_CREATED)
@@ -101,7 +103,8 @@ def CrearPqrsView(request, **kwargs):
 
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated, IsDesktop])
-def cambiarEstadoPqrsView(self, **kwargs):
+def cambiarEstadoPqrsView(request, **kwargs):
+    set_current_user(request.user)
     # Obtener Argumentos de la petición
     idPqrs = kwargs.get('idPqrs')
     estado = kwargs.get('estado')
@@ -132,6 +135,7 @@ def cambiarEstadoPqrsView(self, **kwargs):
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated, IsSoporte])
 def usuarioAsignadoPqrsView(request, **kwargs):
+    set_current_user(request.user)    
     # Obtener Argumentos de la petición
     idPqrs = kwargs.get('idPqrs')
     try:

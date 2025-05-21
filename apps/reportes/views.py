@@ -11,6 +11,7 @@ from rest_framework.decorators import permission_classes, api_view
 from rest_framework.response import Response
 from rest_framework import status
 from apps.usuarios.permissions import IsAdmin
+from apps.auditoria.middleware.auditoria_user import set_current_user
 # Create your views here.
 class ReportesView(ModelViewSet):
     serializer_class = ReporteSerializer
@@ -24,7 +25,8 @@ class ReportesView(ModelViewSet):
 
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated, IsAdmin])
-def cambiarEstadoReporteView(self, **kwargs):
+def cambiarEstadoReporteView(request, **kwargs):
+    set_current_user(request.user)
     # Obtener Argumentos de la petición
     idReporte = kwargs.get('idReporte')
     estado = kwargs.get('estado')
@@ -282,6 +284,7 @@ def obtenerReporteAdminView(request, **kwargs):
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated])
 def actualizarReporteView(request,**kwargs):
+    set_current_user(request.user)    
     # Obtener Argumentos de la petición
     idReporte = kwargs.get('idReporte')
     try:
@@ -301,6 +304,7 @@ def actualizarReporteView(request,**kwargs):
 @permission_classes([IsAuthenticated])     
 def CrearReporteView(request, **kwargs):
     serializer = CrearReporteSerializer(data=request.data)
+    set_current_user(request.user)    
 
     if serializer.is_valid():
         try:

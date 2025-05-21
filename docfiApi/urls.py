@@ -35,6 +35,7 @@ from routers.ticketRouter import ticket_router
 from apps.ticket.views import listadoTicketsAdminView, obtenerTicketID, CrearTicketView, cambiarEstadoTicketView, usuarioAsignadoTicketView
 # Imports Métricas
 from apps.metricas.views import ObtenerMetricasGeneralAdminView
+from apps.auditoria.views import obtenerAuditoria
 
 # Sub-Rutas de usuarios
 usuario_patterns = [
@@ -82,6 +83,12 @@ metricas_patterns = [
     path('admin/general/<str:medTiempo>/', ObtenerMetricasGeneralAdminView, name='obtener-metricas-general-admin')
 ]
 
+# auditoria
+auditorias_patterns=[
+    path('admin/listado/', obtenerAuditoria, name='auditoria-filtro'),
+]
+
+
 urlpatterns = [
     # Django admin
     path('admin/', admin.site.urls),
@@ -102,7 +109,11 @@ urlpatterns = [
     # ticket
     path('api/ticket/',include((ticket_patterns + ticket_router.urls, 'tickets'))),
     # métricas
-    path('api/metricas/', include((metricas_patterns, 'metricas')))
+    path('api/metricas/', include((metricas_patterns, 'metricas'))),
+    # auditoria
+    path('api/auditoria/', include((auditorias_patterns, 'auditorias')))
+
+
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
