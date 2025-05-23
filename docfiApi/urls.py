@@ -35,7 +35,8 @@ from routers.ticketRouter import ticket_router
 from apps.ticket.views import listadoTicketsAdminView, obtenerTicketID, CrearTicketView, cambiarEstadoTicketView, usuarioAsignadoTicketView
 # Imports Métricas
 from apps.metricas.views import ObtenerMetricasGeneralAdminView
-from apps.auditoria.views import obtenerAuditoria
+# Imports auditoria
+from apps.auditoria.views import obtenerAuditoria,obtenerAuditoriaPorId
 
 # Sub-Rutas de usuarios
 usuario_patterns = [
@@ -86,6 +87,7 @@ metricas_patterns = [
 # auditoria
 auditorias_patterns=[
     path('admin/listado/', obtenerAuditoria, name='auditoria-filtro'),
+    path('admin/detalle/<int:id>/', obtenerAuditoriaPorId, name='auditoria-detalle')    
 ]
 
 
