@@ -161,6 +161,7 @@ Una vez todo se encuentre configurado será posible ejecutar migraciones, las cu
 #### 5.1 Generar migraciones
 Para generar migraciones se debe acceder al terminal y ejecutar los siguientes comandos en la carpeta donde se encuentra el archivo manage.py (carpeta raiz), lo que se hace es generar las migraciones por cada uno de los modulos del api.
 ```bash
+python manage.py makemigrations auditoria
 python manage.py makemigrations documentos
 python manage.py makemigrations metricas
 python manage.py makemigrations pqrs
