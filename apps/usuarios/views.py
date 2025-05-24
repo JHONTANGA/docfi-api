@@ -8,13 +8,17 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
-from apps.usuarios.serializers import UsuarioRegisterSerializer, UsuarioListadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer
+from apps.usuarios.serializers import LoginSerializer, UsuarioRegisterSerializer, UsuarioListadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer
 from apps.usuarios.models import Usuario
 from apps.usuarios.permissions import IsAdmin, IsSoporte, IsDesktop,IsAdmins
 from apps.auditoria.middleware.auditoria_user import set_current_user
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
+
 
 class LoginAPIView(APIView):
     
+    @swagger_auto_schema(request_body=LoginSerializer)
     def post(self, request, *args, **kwargs):
         # Obtener datos de la petición
         username = request.data.get('username')
@@ -59,6 +63,7 @@ class LoginAPIView(APIView):
 # Inicio de sesión restringido para administradores
 class LoginAdminAPIView(APIView):
     #permission_classes = [IsDesktop]
+    @swagger_auto_schema(request_body=LoginSerializer)
     def post(self, request, *args, **kwargs):
         # Obtener datos de la petición
         username = request.data.get('username')
@@ -108,6 +113,7 @@ class LoginAdminAPIView(APIView):
         
 # Vista para registro general de nuevos usuarios      
 class RegisterAPIView(APIView):
+    @swagger_auto_schema(request_body=UsuarioRegisterSerializer)
     def post(self, request):
         serializer = UsuarioRegisterSerializer(data=request.data)
         if serializer.is_valid():

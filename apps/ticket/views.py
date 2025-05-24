@@ -12,6 +12,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from apps.usuarios.permissions import IsDesktop, IsSoporte
 from apps.auditoria.middleware.auditoria_user import set_current_user
+from drf_yasg.utils import swagger_auto_schema
+
 # Create your views here.
 class TicketView(ModelViewSet):
     serializer_class = TicketSerializer
@@ -97,6 +99,7 @@ def obtenerTicketID(request, idTicket):
     }, status=status.HTTP_200_OK)
 
 # Vista para crear un Ticket
+@swagger_auto_schema(method='post',request_body=CrearTicketSerializer)
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])    
 def CrearTicketView(request, **kwargs):

@@ -12,11 +12,14 @@ from rest_framework.response import Response
 from rest_framework import status
 from apps.usuarios.permissions import IsAdmin
 from apps.auditoria.middleware.auditoria_user import set_current_user
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
+
 # Create your views here.
-class ReportesView(ModelViewSet):
-    serializer_class = ReporteSerializer
-    permission_classes = [IsAuthenticated]
-    queryset = Reporte.objects.all()
+#class ReportesView(ModelViewSet):
+#    serializer_class = ReporteSerializer
+#    permission_classes = [IsAuthenticated]
+#    queryset = Reporte.objects.all()
 
 
 # Cambiar estados del reporte por parte de administradores
@@ -281,6 +284,7 @@ def obtenerReporteAdminView(request, **kwargs):
 
 
 # Modificar / actualizar reporte
+@swagger_auto_schema(method='patch',request_body=ActualizarReporteSerializer)    
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated])
 def actualizarReporteView(request,**kwargs):
@@ -300,8 +304,9 @@ def actualizarReporteView(request,**kwargs):
     return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
 
 # Vista para crear un Reporte
+@swagger_auto_schema(method='post',request_body=CrearReporteSerializer)    
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])     
+@permission_classes([IsAuthenticated])
 def CrearReporteView(request, **kwargs):
     serializer = CrearReporteSerializer(data=request.data)
     set_current_user(request.user)    

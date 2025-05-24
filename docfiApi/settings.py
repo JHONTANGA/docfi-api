@@ -59,7 +59,8 @@ INSTALLED_APPS = [
     'apps.pqrs',
     'apps.ticket',
     'apps.metricas',
-    'apps.auditoria'
+    'apps.auditoria',
+    'drf_yasg'
 ]
 
 MIDDLEWARE = [

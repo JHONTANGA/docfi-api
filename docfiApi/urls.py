@@ -19,13 +19,15 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from rest_framework_simplejwt.views import TokenRefreshView
+from django.urls import re_path
+from rest_framework import permissions
 
 # Imports usuarios | sesiones
 from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView
 # Imports documentos
 from routers.documentosRouter import documento_router
 # Imports Reportes
-from routers.reportesRouter import reporte_router
+#from routers.reportesRouter import reporte_router
 from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, obtenerReporteAdminView,listadoReportesView, listadoReportesAdminView, CrearReporteView, actualizarReporteView
 # Imports pqrs
 from routers.pqrsRouter import pqrs_router 
@@ -37,6 +39,10 @@ from apps.ticket.views import listadoTicketsAdminView, obtenerTicketID, CrearTic
 from apps.metricas.views import ObtenerMetricasGeneralAdminView
 # Imports auditoria
 from apps.auditoria.views import obtenerAuditoria,obtenerAuditoriaPorId
+# Imports drf_yasg
+from drf_yasg.views import get_schema_view
+from drf_yasg import openapi
+
 
 # Sub-Rutas de usuarios
 usuario_patterns = [
@@ -90,8 +96,24 @@ auditorias_patterns=[
     path('admin/detalle/<int:id>/', obtenerAuditoriaPorId, name='auditoria-detalle')    
 ]
 
+# Documentacion API Swager
+schema_view = get_schema_view(
+   openapi.Info(
+      title="Docfi API",
+      default_version='v1',
+      description="Documentacion del API Rest del proyecto formativo Docfi",
+      terms_of_service="https://www.docfi.com/terminos-servicio",
+      contact=openapi.Contact(email="joanestiven4.3@gmail.com"),
+      license=openapi.License(name="BSD License"),
+   ),
+   public=True,
+   permission_classes=(permissions.AllowAny,),
+)
+
 
 urlpatterns = [
+    # Documentacion
+    path('swagger/', schema_view.with_ui('swagger', cache_timeout=0), name='schema-swagger-ui'),
     # Django admin
     path('admin/', admin.site.urls),
     # Usuarios
@@ -103,13 +125,13 @@ urlpatterns = [
     path('api/me/', get_user_data, name='me'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='refresh-token'),
     # Documentos
-    path('api/', include(documento_router.urls), name='documento'),
+    #path('api/', include(documento_router.urls), name='documento'),
     # Reportes de documentos
-    path('api/reporte/', include((reporte_patterns + reporte_router.urls, 'reportes'))),
+    path('api/reporte/', include((reporte_patterns, 'reportes'))),
     # pqrs
-    path('api/pqrs/',include((pqrs_patterns + pqrs_router.urls, 'pqrs'))),
+    path('api/pqrs/',include((pqrs_patterns, 'pqrs'))),
     # ticket
-    path('api/ticket/',include((ticket_patterns + ticket_router.urls, 'tickets'))),
+    path('api/ticket/',include((ticket_patterns, 'tickets'))),
     # métricas
     path('api/metricas/', include((metricas_patterns, 'metricas'))),
     # auditoria

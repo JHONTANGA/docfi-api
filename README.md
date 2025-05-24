@@ -123,6 +123,7 @@ Se necesitan las siguientes librerias de Python para el funcionamiento del API:
 - Dotenv
 - Simple JWT
 - Pillow
+- DRF YASG
 #### 4.1 Instalación
 Para instalar las librerías es necesario ubicarse en la carpeta raíz, en esta carpeta se encuentra el entorno virtual de python y el proyecto Django.
 
@@ -153,6 +154,7 @@ pip install PyMySQL
 pip install python-dotenv
 pip install djangorestframework-simplejwt
 pip install pillow
+pip install -U drf-yasg
 ```
 ### 5. Migraciones
 Una vez todo se encuentre configurado será posible ejecutar migraciones, las cuales generarán la base de datos y permitirán el funcionamiento del api.

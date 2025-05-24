@@ -10,6 +10,7 @@ from rest_framework import status
 from rest_framework.views import APIView
 from apps.usuarios.permissions import IsDesktop, IsSoporte
 from apps.auditoria.middleware.auditoria_user import set_current_user
+from drf_yasg.utils import swagger_auto_schema
 
 # Create your views here.
 class PqrsView(ModelViewSet):
@@ -87,6 +88,7 @@ def obtenerPqrsID(self, **kwargs):
     }, status=status.HTTP_200_OK)
 
 # Vista para crear un PQRS
+@swagger_auto_schema(method='post',request_body=PqrsSerializer)
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def CrearPqrsView(request, **kwargs):
