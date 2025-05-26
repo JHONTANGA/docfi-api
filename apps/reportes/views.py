@@ -140,6 +140,7 @@ def listadoReportesAdminView(request, **kwargs):
 
 
 # Obtener listado general de reportes
+# Obtener listado general de reportes
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def listadoReportesView(request, **kwargs):
@@ -151,13 +152,8 @@ def listadoReportesView(request, **kwargs):
     if numdoc == '':
         reporte = Reporte.objects.filter(estado="aprobado")
     else:
-        # Obtener todos los documentos que coinciden con el número de documento
         documentos = Documento.objects.filter(numero_documento__icontains=numdoc)
-        
-        # Si hay documentos encontrados, obtener sus ids
         documento_ids = [documento.id for documento in documentos]
-
-        # Filtrar los reportes por estado "aprobado" y el id del documento
         reporte = Reporte.objects.filter(estado="aprobado", id_documento__in=documento_ids)
 
     # Paginación
@@ -170,30 +166,33 @@ def listadoReportesView(request, **kwargs):
     except EmptyPage:
         data = paginator.page(paginator.num_pages)
 
-    # Incluir los datos del Documento en la respuesta
     reportes_con_documento = []
-  
-    for r in data:
-        # Obtener los campos del Documento relacionado a través de la clave foránea
-        documento_data = r.id_documento.numero_documento  # Obtener el número de documento completo
-        longitud_documento = len(documento_data)  # Longitud del número de documento
 
-        # Reemplazar los primeros caracteres con asteriscos y dejar las últimas 3 cifras
-        if longitud_documento > 3:
-            documento_censurado = '*' * (longitud_documento - 3) + documento_data[-3:]
+    for r in data:
+        documento_obj = r.id_documento
+        numero_doc = documento_obj.numero_documento
+        longitud = len(numero_doc)
+
+        if longitud > 3:
+            documento_censurado = '*' * (longitud - 3) + numero_doc[-3:]
         else:
-            documento_censurado = documento_data  # Si el número tiene menos de 3 cifras, mostrar completo
+            documento_censurado = numero_doc
+
+        # Construir URL absoluta de la imagen
+        if documento_obj.foto_documento:
+            foto_url = request.build_absolute_uri(documento_obj.foto_documento.url)
+        else:
+            foto_url = None
 
         documento_data = {
-            'tipo_documento': r.id_documento.tipo_documento,
+            'tipo_documento': documento_obj.tipo_documento,
             'numero_documento': documento_censurado,
-            'nombre_propietario': r.id_documento.nombre_propietario,
+            'nombre_propietario': documento_obj.nombre_propietario,
+            'foto_documento': foto_url
         }
 
-        # Serializar el reporte y agregar el Documento relacionado
         reporte_data = ReporteSerializer(r, context={'request': request}).data
-        reporte_data['documento'] = documento_data  # Agregar la información del Documento al reporte
-
+        reporte_data['documento'] = documento_data
         reportes_con_documento.append(reporte_data)
 
     if data.has_next():
@@ -205,81 +204,76 @@ def listadoReportesView(request, **kwargs):
         'data': reportes_con_documento,
         'count': paginator.count,
         'numpages': paginator.num_pages,
-        'nextlink': 'reporte/listado/?numero_documento=' + numdoc + '&page=' + str(nextPage),
-        'prevlink': 'reporte/listado/?numero_documento=' + numdoc + '&page=' + str(previousPage)
+        'nextlink': f'reporte/listado/?numero_documento={numdoc}&page={nextPage}',
+        'prevlink': f'reporte/listado/?numero_documento={numdoc}&page={previousPage}'
     })
+
 
 
 # Obtener reporte individual con id
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def obtenerReporteView(request, **kwargs):
-    # Obtener reporte
-    idReporte = kwargs.get('idReporte','')
+    idReporte = kwargs.get('idReporte', '')
     reporte = Reporte.objects.get(id=idReporte)
 
-    # Incluir los datos del Documento en la respuesta
-    reporte_con_documento = []
-    # asd
-    # Obtener los campos del Documento relacionado a través de la clave foránea
-    documento_data = reporte.id_documento.numero_documento  # Obtener el número de documento completo
-    longitud_documento = len(documento_data)  # Longitud del número de documento
+    documento_obj = reporte.id_documento
+    numero_doc = documento_obj.numero_documento
+    longitud = len(numero_doc)
 
-    # Reemplazar los primeros caracteres con asteriscos y dejar las últimas 3 cifras
-    if longitud_documento > 3:
-        documento_censurado = '*' * (longitud_documento - 3) + documento_data[-3:]
+    if longitud > 3:
+        documento_censurado = '*' * (longitud - 3) + numero_doc[-3:]
     else:
-        documento_censurado = documento_data  # Si el número tiene menos de 3 cifras, mostrar completo
+        documento_censurado = numero_doc
+
+    if documento_obj.foto_documento:
+        foto_url = request.build_absolute_uri(documento_obj.foto_documento.url)
+    else:
+        foto_url = None
 
     documento_data = {
-        'tipo_documento': reporte.id_documento.tipo_documento,
+        'tipo_documento': documento_obj.tipo_documento,
         'numero_documento': documento_censurado,
-        'nombre_propietario': reporte.id_documento.nombre_propietario,
+        'nombre_propietario': documento_obj.nombre_propietario,
+        'foto_documento': foto_url
     }
 
-    # Serializar el reporte y agregar el Documento relacionado
     reporte_data = ReporteSerializer(reporte, context={'request': request}).data
-    reporte_data['documento'] = documento_data  # Agregar la información del Documento al reporte
-
-    reporte_con_documento.append(reporte_data)
+    reporte_data['documento'] = documento_data
 
     return Response({
-        'data': reporte_con_documento,
+        'data': [reporte_data],
     })
+
 
 # Obtener reporte individual con id para Admin
 @api_view(['GET'])
 @permission_classes([IsAuthenticated, IsAdmin])
 def obtenerReporteAdminView(request, **kwargs):
-    # Obtener reporte
     idReporte = kwargs.get('idReporte', '')
     reporte = Reporte.objects.get(id=idReporte)
-
-    reporte_con_documento = []
 
     documento = reporte.id_documento
 
     if documento.foto_documento:
-            foto_url = request.build_absolute_uri(documento.foto_documento.url)
+        foto_url = request.build_absolute_uri(documento.foto_documento.url)
     else:
         foto_url = None
 
     documento_data = {
         'tipo_documento': documento.tipo_documento,
-        'numero_documento': documento.numero_documento, 
+        'numero_documento': documento.numero_documento,
         'nombre_propietario': documento.nombre_propietario,
-        'foto_url': foto_url 
+        'foto_documento': foto_url  # Cambiado a mantener consistencia
     }
 
-    # Serializar el reporte y agregar el Documento relacionado
     reporte_data = ReporteSerializer(reporte, context={'request': request}).data
     reporte_data['documento'] = documento_data
 
-    reporte_con_documento.append(reporte_data)
-
     return Response({
-        'data': reporte_con_documento,
+        'data': [reporte_data],
     })
+
 
 
 
