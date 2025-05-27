@@ -23,7 +23,7 @@ from django.urls import re_path
 from rest_framework import permissions
 
 # Imports usuarios | sesiones
-from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView
+from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView,EnviarCodigoVerificacionView
 # Imports documentos
 from routers.documentosRouter import documento_router
 # Imports Reportes
@@ -96,6 +96,10 @@ auditorias_patterns=[
     path('admin/detalle/<int:id>/', obtenerAuditoriaPorId, name='auditoria-detalle')    
 ]
 
+dosfa_patterns = [
+    path('enviar-codigo/', EnviarCodigoVerificacionView.as_view(), name='enviar-codigo'),
+]
+
 # Documentacion API Swager
 schema_view = get_schema_view(
    openapi.Info(
@@ -135,7 +139,9 @@ urlpatterns = [
     # métricas
     path('api/metricas/', include((metricas_patterns, 'metricas'))),
     # auditoria
-    path('api/auditoria/', include((auditorias_patterns, 'auditorias')))
+    path('api/auditoria/', include((auditorias_patterns, 'auditorias'))),
+    #2fa
+    path('api/2fa/', include((dosfa_patterns, 'dosfa')))
 
 
 ]

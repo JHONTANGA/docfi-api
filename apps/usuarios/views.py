@@ -8,13 +8,13 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
-from apps.usuarios.serializers import LoginSerializer, UsuarioRegisterSerializer, UsuarioListadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer
-from apps.usuarios.models import Usuario
+from apps.usuarios.serializers import LoginSerializer, UsuarioRegisterSerializer, UsuarioListadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer,EnviarCodigoSerializer
+from apps.usuarios.models import Usuario,EmailVerification
 from apps.usuarios.permissions import IsAdmin, IsSoporte, IsDesktop,IsAdmins
 from apps.auditoria.middleware.auditoria_user import set_current_user
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
-
+import random
 
 class LoginAPIView(APIView):
     
@@ -297,3 +297,30 @@ def actualizarUsuarioView(request, **kwargs):
         return Response({"message": "Datos del usuario actualizados"},status=status.HTTP_200_OK)
             
     return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+
+class EnviarCodigoVerificacionView(APIView):
+    @swagger_auto_schema(request_body=EnviarCodigoSerializer)
+    def post(self, request):
+        serializer = EnviarCodigoSerializer(data=request.data)
+        if serializer.is_valid():
+            email = serializer.validated_data['email']
+            try:
+                usuario = Usuario.objects.get(email=email)
+            except Usuario.DoesNotExist:
+                return Response({"detail": "No existe un usuario con ese correo."}, status=status.HTTP_404_NOT_FOUND)
+
+            # Generar o actualizar código de verificación
+            codigo_obj, _ = EmailVerification.objects.get_or_create(user=usuario)
+            codigo = ''.join(random.choices('0123456789', k=6))
+            codigo_obj.code = codigo
+            codigo_obj.save()
+
+            # Enviar el código por correo
+            usuario.email_user(
+                subject="Código de verificación",
+                message=f"Tu código de verificación es: {codigo}",
+            )
+
+            return Response({"mensaje": "Código enviado al correo."}, status=status.HTTP_200_OK)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
