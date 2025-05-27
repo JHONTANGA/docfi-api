@@ -60,8 +60,9 @@ class UsuarioListadoSerializer(serializers.ModelSerializer):
 
 class EnviarCodigoSerializer(serializers.Serializer):
     email = serializers.EmailField()
+    code = serializers.CharField(max_length=6, required=False)  
 
     def validate_email(self, value):
         if not Usuario.objects.filter(email=value).exists():
             raise serializers.ValidationError("No existe un usuario con ese correo.")
-        return value        
+        return value

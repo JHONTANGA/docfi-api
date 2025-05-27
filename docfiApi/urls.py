@@ -23,7 +23,7 @@ from django.urls import re_path
 from rest_framework import permissions
 
 # Imports usuarios | sesiones
-from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView,EnviarCodigoVerificacionView
+from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView,EnviarCodigoVerificacionView,VerificarCodigoVerificacionView,VerificacionFinalAPIView,VerificacionFinalAdminAPIView
 # Imports documentos
 from routers.documentosRouter import documento_router
 # Imports Reportes
@@ -96,8 +96,10 @@ auditorias_patterns=[
     path('admin/detalle/<int:id>/', obtenerAuditoriaPorId, name='auditoria-detalle')    
 ]
 
+#doble factor autenticación
 dosfa_patterns = [
-    path('enviar-codigo/', EnviarCodigoVerificacionView.as_view(), name='enviar-codigo'),
+    #path('enviar-codigo/', EnviarCodigoVerificacionView.as_view(), name='enviar-codigo'), 
+    #path('verificar-codigo/', VerificarCodigoVerificacionView.as_view()),
 ]
 
 # Documentacion API Swager
@@ -122,9 +124,13 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     # Usuarios
     path('api/usuario/', include((usuario_patterns, 'usuarios'))),
-    # Sesiones
+    # Sesiones usuarios
     path('api/login/', LoginAPIView.as_view(), name='login'),
+    path('api/login/verificar/', VerificacionFinalAPIView.as_view(), name='login-verificar'),
+    # Sesiones admin
     path('api/admin/login/', LoginAdminAPIView.as_view(), name='login-admin'),
+    path('api/admin/login/verificar/', VerificacionFinalAdminAPIView.as_view(), name='login-admi-verificar'),
+    # Registro de usuarios
     path('api/register/', RegisterAPIView.as_view(), name='register'),
     path('api/me/', get_user_data, name='me'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='refresh-token'),
@@ -141,7 +147,7 @@ urlpatterns = [
     # auditoria
     path('api/auditoria/', include((auditorias_patterns, 'auditorias'))),
     #2fa
-    path('api/2fa/', include((dosfa_patterns, 'dosfa')))
+    #path('api/2fa/', include((dosfa_patterns, 'dosfa')))
 
 
 ]
