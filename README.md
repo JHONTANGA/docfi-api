@@ -108,7 +108,8 @@ DBUSER="xyz"
 DBPASSWORD="xyz"
 DBHOST="host"
 DBPORT="1234"
-```
+EMAIL_HOST_USER="uncorreo@correo.com"
+EMAIL_HOST_PASSWORD="XYZXYZXYZXYZ
 
 El lider de equipo proveerá el archivo con los datos reales.
 
