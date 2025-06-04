@@ -69,7 +69,6 @@ reporte_patterns = [
 # Sub-Rutas de Tickets
 ticket_patterns = [
     path('<int:idTicket>/', obtenerTicketID, name='obtener-ticket'),
-    #path('listado/', listadoTicketsView, name='listado-tickets'),
     path('crear/', CrearTicketView, name='crear-ticket'),
     path('estado/<int:idTicket>/<str:estado>/', cambiarEstadoTicketView, name='cambiar-estado-reporte'),
     path('tomar/<int:idTicket>/', usuarioAsignadoTicketView, name='tomar-ticket'),
@@ -79,7 +78,6 @@ ticket_patterns = [
 # Sub-Rutas de PQRS
 pqrs_patterns = [
     path('<int:idPqrs>/', obtenerPqrsID, name='obtener-pqrs'),
-    #path('listado/', listadoPqrsView, name='listado-pqrs'),
     path('crear/', CrearPqrsView, name='crear-pqrs'),
     path('estado/<int:idPqrs>/<str:estado>/', cambiarEstadoPqrsView, name='cambiar-estado-reporte'),
     path('tomar/<int:idPqrs>/', usuarioAsignadoPqrsView, name='tomar-pqrs'),
