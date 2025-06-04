@@ -8,7 +8,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
-from apps.usuarios.serializers import LoginSerializer, UsuarioRegisterSerializer, UsuarioListadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer,EnviarCodigoSerializer
+from apps.usuarios.serializers import LoginSerializer, UsuarioRegisterSerializer, UsuarioListadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer,ActualizarPerfilSerializer,EnviarCodigoSerializer
 from apps.usuarios.models import Usuario,EmailVerification
 from apps.usuarios.permissions import IsAdmin, IsSoporte, IsDesktop,IsAdmins
 from apps.auditoria.middleware.auditoria_user import set_current_user
@@ -334,7 +334,7 @@ def cambiarRolUsuarioView(request, **kwargs):
 
 # Vista para actualizar información basica de un usuario
 @api_view(['PATCH'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, IsAdmin])
 def actualizarUsuarioView(request, **kwargs):
     set_current_user(request.user)    
     # Obtener Argumentos de la petición
@@ -351,6 +351,29 @@ def actualizarUsuarioView(request, **kwargs):
     if serializer.is_valid():
         serializer.save()
         return Response({"message": "Datos del usuario actualizados"},status=status.HTTP_200_OK)
+            
+    return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+
+
+# Vista para actualizar información de contacto de un usuario
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def actualizarPerfilView(request, **kwargs):
+    set_current_user(request.user)    
+    # Obtener Argumentos de la petición
+    idUsuario = request.user.id
+
+    # Consultar usuario
+    try:
+        usuario = Usuario.objects.get(id=idUsuario)
+    except Usuario.DoesNotExist:
+        return Response({"detail": "No se ha encontrado un usuario con este id"},status=status.HTTP_404_NOT_FOUND)
+    
+    serializer = ActualizarPerfilSerializer(usuario, data=request.data, partial=True)
+    
+    if serializer.is_valid():
+        serializer.save()
+        return Response({"message": "Datos de contacto actualizados"},status=status.HTTP_200_OK)
             
     return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
 

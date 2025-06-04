@@ -53,6 +53,11 @@ class ActualizarUsuarioSerializer(serializers.ModelSerializer):
         model = Usuario
         fields = ['first_name', 'last_name', 'telefono', 'direccion', 'email']
 
+class ActualizarPerfilSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Usuario
+        fields = ['telefono', 'direccion', 'email']
+
 class UsuarioListadoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Usuario
