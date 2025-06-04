@@ -139,30 +139,43 @@ class VerificacionFinalAdminAPIView(APIView):
     @swagger_auto_schema(request_body=EnviarCodigoSerializer)
     def post(self, request):
         serializer = EnviarCodigoSerializer(data=request.data)
-        if serializer.is_valid():
-            email = serializer.validated_data['email']
-            code = serializer.validated_data.get('code')
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=400)
 
+        user_identifier = serializer.validated_data['user']
+        code = serializer.validated_data.get('code')
+
+        # Intentar buscar usuario por email o username
+        try:
+            validated_user = Usuario.objects.get(email=user_identifier)
+        except Usuario.DoesNotExist:
             try:
-                user = Usuario.objects.get(email=email)
-                verificacion = EmailVerification.objects.get(user=user, code=code)
-            except (Usuario.DoesNotExist, EmailVerification.DoesNotExist):
-                return Response({"detail": "Código inválido o usuario no encontrado."}, status=400)
+                validated_user = Usuario.objects.get(username=user_identifier)
+            except Usuario.DoesNotExist:
+                return Response({"detail": "Usuario no encontrado."}, status=400)
 
-            if not verificacion.is_valid():
-                return Response({"detail": "El código ha expirado."}, status=400)
+        # Buscar verificación
+        try:
+            verificacion = EmailVerification.objects.get(user=validated_user, code=code)
+        except EmailVerification.DoesNotExist:
+            return Response({"detail": "Código inválido."}, status=400)
 
-            if user.tipo_usuario not in ['admin', 'soporte']:
-                return Response({"detail": "Acceso restringido a administradores y soporte."}, status=403)
+        # Validar vigencia del código
+        if not verificacion.is_valid():
+            return Response({"detail": "El código ha expirado."}, status=400)
+        
+        if validated_user.tipo_usuario not in ['admin', 'soporte']:
+            return Response({"detail": "Acceso restringido a administradores y soporte."}, status=403)
 
-            refresh = RefreshToken.for_user(user)
-            return Response({
-                "mensaje": "Autenticación exitosa",
-                "refresh": str(refresh),
-                "access": str(refresh.access_token)
-            })
 
-        return Response(serializer.errors, status=400)
+        # Generar tokens
+        refresh = RefreshToken.for_user(validated_user)
+        return Response({
+            "mensaje": "Autenticación exitosa",
+            "refresh": str(refresh),
+            "access": str(refresh.access_token)
+        })
+
 
 #mondongo
 
