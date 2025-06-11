@@ -188,6 +188,7 @@ class RegisterAPIView(APIView):
         if serializer.is_valid():
             serializer.save()
             return Response({"message": "Usuario registrado exitosamente."}, status=status.HTTP_201_CREATED)
+        print("Errores del serializer:", serializer.errors) 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 # Obtener Información De la cuenta autenticada  

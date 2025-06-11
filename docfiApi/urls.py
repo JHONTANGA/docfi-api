@@ -31,7 +31,7 @@ from routers.documentosRouter import documento_router
 from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, obtenerReporteAdminView,listadoReportesView, listadoReportesAdminView, CrearReporteView, actualizarReporteView
 # Imports pqrs
 from routers.pqrsRouter import pqrs_router 
-from apps.pqrs.views import listadoPqrsAdminView, obtenerPqrsID, CrearPqrsView, cambiarEstadoPqrsView, usuarioAsignadoPqrsView
+from apps.pqrs.views import listadoPqrsView, listadoPqrsAdminView, obtenerPqrsID, CrearPqrsView, cambiarEstadoPqrsView, usuarioAsignadoPqrsView
 # Imports ticket
 from routers.ticketRouter import ticket_router 
 from apps.ticket.views import listadoTicketsAdminView, obtenerTicketID, CrearTicketView, cambiarEstadoTicketView, usuarioAsignadoTicketView
@@ -81,6 +81,7 @@ pqrs_patterns = [
     path('crear/', CrearPqrsView, name='crear-pqrs'),
     path('estado/<int:idPqrs>/<str:estado>/', cambiarEstadoPqrsView, name='cambiar-estado-reporte'),
     path('tomar/<int:idPqrs>/', usuarioAsignadoPqrsView, name='tomar-pqrs'),
+    path('listado/', listadoPqrsView, name='listado-pqrs'),
     path('admin/listado/', listadoPqrsAdminView, name='listado-pqrs-admin'),
 ]
 
