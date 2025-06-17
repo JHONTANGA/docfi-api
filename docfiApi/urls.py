@@ -19,22 +19,30 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from rest_framework_simplejwt.views import TokenRefreshView
+from django.urls import re_path
+from rest_framework import permissions
 
 # Imports usuarios | sesiones
-from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView
+from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView,actualizarPerfilView,EnviarCodigoVerificacionView,VerificarCodigoVerificacionView,VerificacionFinalAPIView,VerificacionFinalAdminAPIView
 # Imports documentos
 from routers.documentosRouter import documento_router
 # Imports Reportes
-from routers.reportesRouter import reporte_router
+#from routers.reportesRouter import reporte_router
 from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, obtenerReporteAdminView,listadoReportesView, listadoReportesAdminView, CrearReporteView, actualizarReporteView
 # Imports pqrs
 from routers.pqrsRouter import pqrs_router 
-from apps.pqrs.views import listadoPqrsAdminView, obtenerPqrsID, CrearPqrsView, cambiarEstadoPqrsView, usuarioAsignadoPqrsView
+from apps.pqrs.views import listadoPqrsView, listadoPqrsAdminView, obtenerPqrsID, CrearPqrsView, cambiarEstadoPqrsView, usuarioAsignadoPqrsView
 # Imports ticket
 from routers.ticketRouter import ticket_router 
 from apps.ticket.views import listadoTicketsAdminView, obtenerTicketID, CrearTicketView, cambiarEstadoTicketView, usuarioAsignadoTicketView
 # Imports Métricas
 from apps.metricas.views import ObtenerMetricasGeneralAdminView
+# Imports auditoria
+from apps.auditoria.views import obtenerAuditoria,obtenerAuditoriaPorId
+# Imports drf_yasg
+from drf_yasg.views import get_schema_view
+from drf_yasg import openapi
+
 
 # Sub-Rutas de usuarios
 usuario_patterns = [
@@ -44,6 +52,7 @@ usuario_patterns = [
     path('desactivar/<int:idUsuario>/', desactivarUsuarioView, name='desactivar-usuario'),
     path('rol/<int:idUsuario>/<str:rol>/', cambiarRolUsuarioView, name='rol-usuario'),
     path('actualizar/<int:idUsuario>/', actualizarUsuarioView, name='actualizar-usuario'),
+    path('perfil/actualizar/<int:idUsuario>/', actualizarPerfilView, name='actualizar-perfil'),
 ]
 
 # Sub-Rutas de reportes 
@@ -60,7 +69,6 @@ reporte_patterns = [
 # Sub-Rutas de Tickets
 ticket_patterns = [
     path('<int:idTicket>/', obtenerTicketID, name='obtener-ticket'),
-    #path('listado/', listadoTicketsView, name='listado-tickets'),
     path('crear/', CrearTicketView, name='crear-ticket'),
     path('estado/<int:idTicket>/<str:estado>/', cambiarEstadoTicketView, name='cambiar-estado-reporte'),
     path('tomar/<int:idTicket>/', usuarioAsignadoTicketView, name='tomar-ticket'),
@@ -70,10 +78,10 @@ ticket_patterns = [
 # Sub-Rutas de PQRS
 pqrs_patterns = [
     path('<int:idPqrs>/', obtenerPqrsID, name='obtener-pqrs'),
-    #path('listado/', listadoPqrsView, name='listado-pqrs'),
     path('crear/', CrearPqrsView, name='crear-pqrs'),
     path('estado/<int:idPqrs>/<str:estado>/', cambiarEstadoPqrsView, name='cambiar-estado-reporte'),
     path('tomar/<int:idPqrs>/', usuarioAsignadoPqrsView, name='tomar-pqrs'),
+    path('listado/', listadoPqrsView, name='listado-pqrs'),
     path('admin/listado/', listadoPqrsAdminView, name='listado-pqrs-admin'),
 ]
 
@@ -82,27 +90,66 @@ metricas_patterns = [
     path('admin/general/<str:medTiempo>/', ObtenerMetricasGeneralAdminView, name='obtener-metricas-general-admin')
 ]
 
+# auditoria
+auditorias_patterns=[
+    path('admin/listado/', obtenerAuditoria, name='auditoria-filtro'),
+    path('admin/detalle/<int:id>/', obtenerAuditoriaPorId, name='auditoria-detalle')    
+]
+
+#doble factor autenticación
+dosfa_patterns = [
+    #path('enviar-codigo/', EnviarCodigoVerificacionView.as_view(), name='enviar-codigo'), 
+    #path('verificar-codigo/', VerificarCodigoVerificacionView.as_view()),
+]
+
+# Documentacion API Swager
+schema_view = get_schema_view(
+   openapi.Info(
+      title="Docfi API",
+      default_version='v1',
+      description="Documentacion del API Rest del proyecto formativo Docfi",
+      terms_of_service="https://www.docfi.com/terminos-servicio",
+      contact=openapi.Contact(email="joanestiven4.3@gmail.com"),
+      license=openapi.License(name="BSD License"),
+   ),
+   public=True,
+   permission_classes=(permissions.AllowAny,),
+)
+
+
 urlpatterns = [
+    # Documentacion
+    path('swagger/', schema_view.with_ui('swagger', cache_timeout=0), name='schema-swagger-ui'),
     # Django admin
     path('admin/', admin.site.urls),
     # Usuarios
     path('api/usuario/', include((usuario_patterns, 'usuarios'))),
-    # Sesiones
+    # Sesiones usuarios
     path('api/login/', LoginAPIView.as_view(), name='login'),
+    path('api/login/verificar/', VerificacionFinalAPIView.as_view(), name='login-verificar'),
+    # Sesiones admin
     path('api/admin/login/', LoginAdminAPIView.as_view(), name='login-admin'),
+    path('api/admin/login/verificar/', VerificacionFinalAdminAPIView.as_view(), name='login-admi-verificar'),
+    # Registro de usuarios
     path('api/register/', RegisterAPIView.as_view(), name='register'),
     path('api/me/', get_user_data, name='me'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='refresh-token'),
     # Documentos
-    path('api/', include(documento_router.urls), name='documento'),
+    #path('api/', include(documento_router.urls), name='documento'),
     # Reportes de documentos
-    path('api/reporte/', include((reporte_patterns + reporte_router.urls, 'reportes'))),
+    path('api/reporte/', include((reporte_patterns, 'reportes'))),
     # pqrs
-    path('api/pqrs/',include((pqrs_patterns + pqrs_router.urls, 'pqrs'))),
+    path('api/pqrs/',include((pqrs_patterns, 'pqrs'))),
     # ticket
-    path('api/ticket/',include((ticket_patterns + ticket_router.urls, 'tickets'))),
+    path('api/ticket/',include((ticket_patterns, 'tickets'))),
     # métricas
-    path('api/metricas/', include((metricas_patterns, 'metricas')))
+    path('api/metricas/', include((metricas_patterns, 'metricas'))),
+    # auditoria
+    path('api/auditoria/', include((auditorias_patterns, 'auditorias'))),
+    #2fa
+    #path('api/2fa/', include((dosfa_patterns, 'dosfa')))
+
+
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

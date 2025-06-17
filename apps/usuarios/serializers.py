@@ -1,6 +1,10 @@
 from rest_framework import serializers
 from apps.usuarios.models import Usuario
 
+class LoginSerializer(serializers.Serializer):
+    username = serializers.CharField(required=True)
+    password = serializers.CharField(required=True)
+
 class UsuarioRegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)
     confirm_password = serializers.CharField(write_only=True, min_length=8)
@@ -49,7 +53,21 @@ class ActualizarUsuarioSerializer(serializers.ModelSerializer):
         model = Usuario
         fields = ['first_name', 'last_name', 'telefono', 'direccion', 'email']
 
+class ActualizarPerfilSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Usuario
+        fields = ['telefono', 'direccion', 'email']
+
 class UsuarioListadoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Usuario
         fields = ['id', 'tipo_usuario', 'first_name', 'last_name']
+
+class EnviarCodigoSerializer(serializers.Serializer):
+    user = serializers.CharField(max_length=256, required=True)
+    code = serializers.CharField(max_length=6, required=True)  
+
+    def validate_email(self, value):
+        if not Usuario.objects.filter(email=value).exists():
+            raise serializers.ValidationError("No existe un usuario con ese correo.")
+        return value

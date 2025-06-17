@@ -108,7 +108,8 @@ DBUSER="xyz"
 DBPASSWORD="xyz"
 DBHOST="host"
 DBPORT="1234"
-```
+EMAIL_HOST_USER="uncorreo@correo.com"
+EMAIL_HOST_PASSWORD="XYZXYZXYZXYZ
 
 El lider de equipo proveerá el archivo con los datos reales.
 
@@ -123,6 +124,7 @@ Se necesitan las siguientes librerias de Python para el funcionamiento del API:
 - Dotenv
 - Simple JWT
 - Pillow
+- DRF YASG
 #### 4.1 Instalación
 Para instalar las librerías es necesario ubicarse en la carpeta raíz, en esta carpeta se encuentra el entorno virtual de python y el proyecto Django.
 
@@ -153,13 +155,20 @@ pip install PyMySQL
 pip install python-dotenv
 pip install djangorestframework-simplejwt
 pip install pillow
+pip install -U drf-yasg
 ```
 ### 5. Migraciones
 Una vez todo se encuentre configurado será posible ejecutar migraciones, las cuales generarán la base de datos y permitirán el funcionamiento del api.
 #### 5.1 Generar migraciones
-Para generar migraciones se debe acceder al terminal y ejecutar el siguiente comando en la carpeta donde se encuentra el archivo manage.py (carpeta raiz)
+Para generar migraciones se debe acceder al terminal y ejecutar los siguientes comandos en la carpeta donde se encuentra el archivo manage.py (carpeta raiz), lo que se hace es generar las migraciones por cada uno de los modulos del api.
 ```bash
-python manage.py makemigrations
+python manage.py makemigrations auditoria
+python manage.py makemigrations documentos
+python manage.py makemigrations metricas
+python manage.py makemigrations pqrs
+python manage.py makemigrations reportes
+python manage.py makemigrations ticket
+python manage.py makemigrations usuarios
 ```
 #### 5.1 Aplicar las migraciones
 Una vez se confirme que las migraciones se generaron es posible aplicarlas, al aplicar las migraciones se generará la base de datos con los ajustes establecidos en los modelos de cada modulo del proyecto, para hacerlo se debe ejecutar el siguiente comando en la misma carpeta:

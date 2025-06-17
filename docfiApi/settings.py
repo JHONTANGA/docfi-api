@@ -14,9 +14,11 @@ from pathlib import Path
 from datetime import timedelta
 import os
 from dotenv import load_dotenv
+import ssl
 
 # Carga las variables del archivo .env
 load_dotenv()
+#ssl._create_default_https_context = ssl._create_unverified_context
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SITE_ID=1
@@ -58,7 +60,9 @@ INSTALLED_APPS = [
     'apps.documentos',
     'apps.pqrs',
     'apps.ticket',
-    'apps.metricas'
+    'apps.metricas',
+    'apps.auditoria',
+    'drf_yasg'
 ]
 
 MIDDLEWARE = [
@@ -70,6 +74,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'apps.auditoria.middleware.auditoria_user.AuditoriaUserMiddleware',
 ]
 
 ROOT_URLCONF = 'docfiApi.urls'
@@ -150,6 +155,8 @@ AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',  # Para seguir permitiendo el login por usuario/correo
 ]
 
+CORS_ALLOW_ALL_ORIGINS = True
+
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),  # Tiempo de vida del token de acceso
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),     # Tiempo de vida del token de refresco
@@ -181,3 +188,13 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Configuración para envío de correos electrónicos
+#EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'  # Cambia según tu proveedor (Ej: Outlook, SendGrid, etc.)
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')  # Tu correo de envío
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')  # Contraseña o App Password
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER

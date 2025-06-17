@@ -9,6 +9,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.views import APIView
 from apps.usuarios.permissions import IsDesktop, IsSoporte
+from apps.auditoria.middleware.auditoria_user import set_current_user
+from drf_yasg.utils import swagger_auto_schema
 
 # Create your views here.
 class PqrsView(ModelViewSet):
@@ -16,7 +18,55 @@ class PqrsView(ModelViewSet):
     permission_class = [IsAuthenticated, IsAdminUser]
     queryset = Pqrs.objects.all()
 
+
 # Obtener listado de pqrs + busqueda
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def listadoPqrsView(request, **kwargs):
+    data = []
+    nextPage = 1
+    previousPage = 1
+
+    titulo = request.GET.get('titulo', '')
+    estado = request.GET.get('estado', '').strip()
+
+    # Traer pqrs asignadas al correo del usuario con sesion iniciada
+    pqrs = Pqrs.objects.filter(correo=request.user.email)
+
+    # Filtrar los pqrs por titulo ingresado en busqueda
+    if titulo:
+        pqrs = pqrs.filter(titulo__icontains=titulo)
+
+    # Filtrar los pqrs por estado en caso de estar presente
+    if estado:
+        pqrs = pqrs.filter(estado=estado)
+
+    # Paginación
+    page = request.GET.get('page', 1)
+    paginator = Paginator(pqrs, 10)
+    try:
+        data = paginator.page(page)
+    except PageNotAnInteger:
+        data = paginator.page(1)
+    except EmptyPage:
+        data = paginator.page(paginator.num_pages)
+
+    serializer = PqrsListadoSerializer(data, context={'request': request}, many=True)
+
+    if data.has_next():
+        nextPage = data.next_page_number()
+    if data.has_previous():
+        previousPage = data.previous_page_number()
+
+    return Response({
+        'data': serializer.data,
+        'count': paginator.count,
+        'numpages': paginator.num_pages,
+        'nextlink': f'pqrs/listado/?titulo={titulo}&estado={estado}&page={nextPage}',
+        'prevlink': f'pqrs/listado/?titulo={titulo}&estado={estado}&page={previousPage}',
+    })
+
+# Obtener listado de pqrs (admins) + busqueda
 @api_view(['GET'])
 @permission_classes([IsAuthenticated, IsSoporte])
 def listadoPqrsAdminView(request, **kwargs):
@@ -86,10 +136,12 @@ def obtenerPqrsID(self, **kwargs):
     }, status=status.HTTP_200_OK)
 
 # Vista para crear un PQRS
+@swagger_auto_schema(method='post',request_body=PqrsSerializer)
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def CrearPqrsView(request, **kwargs):
     serializer = PqrsSerializer(data=request.data)
+    set_current_user(request.user)
     if serializer.is_valid():
         serializer.save(estado='Espera')
         return Response({"message": "PQRS creado exitosamente."}, status=status.HTTP_201_CREATED)
@@ -101,7 +153,8 @@ def CrearPqrsView(request, **kwargs):
 
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated, IsDesktop])
-def cambiarEstadoPqrsView(self, **kwargs):
+def cambiarEstadoPqrsView(request, **kwargs):
+    set_current_user(request.user)
     # Obtener Argumentos de la petición
     idPqrs = kwargs.get('idPqrs')
     estado = kwargs.get('estado')
@@ -132,6 +185,7 @@ def cambiarEstadoPqrsView(self, **kwargs):
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated, IsSoporte])
 def usuarioAsignadoPqrsView(request, **kwargs):
+    set_current_user(request.user)    
     # Obtener Argumentos de la petición
     idPqrs = kwargs.get('idPqrs')
     try:

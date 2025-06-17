@@ -9,7 +9,7 @@ from apps.reportes.models import Reporte
 from apps.ticket.models import Ticket
 from apps.pqrs.models import Pqrs
 from datetime import datetime, timedelta
-from apps.usuarios.permissions import IsAdmins
+from apps.usuarios.permissions import IsAdmins,IsDesktop
 # Create your views here.
 
 ''' 
@@ -19,7 +19,7 @@ from apps.usuarios.permissions import IsAdmins
     los valores se actualizan al pasar del tiempo debido al filtrado. 
 '''
 @api_view(['GET'])
-@permission_classes([IsAuthenticated,IsAdmins])
+@permission_classes([IsAuthenticated,IsDesktop])
 def ObtenerMetricasGeneralAdminView(request, **kwargs):
     user=request.user
     # diario | mensual | trimestral | semestral | anual | total (defecto)
@@ -88,38 +88,40 @@ def ObtenerMetricasGeneralAdminView(request, **kwargs):
             tiempo= hoy - timedelta(days=365)
         # Si se especifica que se desea el total de datos no se aplicarán filtros adicionales
         case 'total':
-            pass
+            tiempo = None
         case _:
             return Response({'detail': 'No se ha especificado una medida de tiempo valida.'}, status=status.HTTP_400_BAD_REQUEST)
     
+
     '''
         Realizar filtrado con base al valor conseguido en el match
 
         Se obtienen todos los valores que se encuentren desde la fecha calculada hasta
         el dia de hoy.
     '''
-    usuarios = usuarios.filter(date_joined__gte=tiempo)
-    usuariosUser = usuariosUser.filter(date_joined__gte=tiempo)
-    usuariosAdmin = usuariosAdmin.filter(date_joined__gte=tiempo)
-    usuariosSoporte = usuariosSoporte.filter(date_joined__gte=tiempo)
+    if tiempo:
+        usuarios = usuarios.filter(date_joined__gte=tiempo)
+        usuariosUser = usuariosUser.filter(date_joined__gte=tiempo)
+        usuariosAdmin = usuariosAdmin.filter(date_joined__gte=tiempo)
+        usuariosSoporte = usuariosSoporte.filter(date_joined__gte=tiempo)
 
-    reportes = reportes.filter(fecha_reporte__gte=tiempo)
-    reportesApr = reportesApr.filter(fecha_reporte__gte=tiempo)
-    reportesNoApr = reportesNoApr.filter(fecha_reporte__gte=tiempo)
-    reportesRev = reportesRev.filter(fecha_reporte__gte=tiempo)
-    reportesIdC = reportesIdC.filter(fecha_reporte__gte=tiempo)
-    reportesEnt = reportesEnt.filter(fecha_reporte__gte=tiempo)
-    reportesArc = reportesArc.filter(fecha_reporte__gte=tiempo)
+        reportes = reportes.filter(fecha_reporte__gte=tiempo)
+        reportesApr = reportesApr.filter(fecha_reporte__gte=tiempo)
+        reportesNoApr = reportesNoApr.filter(fecha_reporte__gte=tiempo)
+        reportesRev = reportesRev.filter(fecha_reporte__gte=tiempo)
+        reportesIdC = reportesIdC.filter(fecha_reporte__gte=tiempo)
+        reportesEnt = reportesEnt.filter(fecha_reporte__gte=tiempo)
+        reportesArc = reportesArc.filter(fecha_reporte__gte=tiempo)
 
-    ticketsEsp = ticketsEsp.filter(fecha__gte=tiempo)
-    ticketsAPro = ticketsAPro.filter(fecha__gte=tiempo)
-    ticketsFin = ticketsFin.filter(fecha__gte=tiempo)
-    tickets = tickets.filter(fecha__gte=tiempo)
+        ticketsEsp = ticketsEsp.filter(fecha__gte=tiempo)
+        ticketsAPro = ticketsAPro.filter(fecha__gte=tiempo)
+        ticketsFin = ticketsFin.filter(fecha__gte=tiempo)
+        tickets = tickets.filter(fecha__gte=tiempo)
 
-    pqrs = pqrs.filter(fecha__gte=tiempo)
-    pqrsEsp = pqrsEsp.filter(fecha__gte=tiempo)
-    pqrsPro = pqrsPro.filter(fecha__gte=tiempo)
-    pqrsFin = pqrsFin.filter(fecha__gte=tiempo)
+        pqrs = pqrs.filter(fecha__gte=tiempo)
+        pqrsEsp = pqrsEsp.filter(fecha__gte=tiempo)
+        pqrsPro = pqrsPro.filter(fecha__gte=tiempo)
+        pqrsFin = pqrsFin.filter(fecha__gte=tiempo)
     
     # Establecer el numero de registros despues de realizar todos los filtros
     numUsuarios = usuarios.count()
@@ -164,8 +166,6 @@ def ObtenerMetricasGeneralAdminView(request, **kwargs):
         f'total_pqrs_proceso': numpqrsPro,
         f'total_pqrs_finalizado': numpqrsFin,
 
-
-
         f'total_reportes_documentos': numReportes,
         f'total_reportes_aprobados': numReportesApr,
         f'total_reportes_no_aprobados': numReportesNoApr,
@@ -173,7 +173,6 @@ def ObtenerMetricasGeneralAdminView(request, **kwargs):
         f'total_reportes_en_identidad_confirmada':numreportesIdC,
         f'total_reportes_en_entregado':numreportesEnt,
         f'total_reportes_en_archivado':numreportesArc
-
     }
 
     return Response(data,status=status.HTTP_200_OK)

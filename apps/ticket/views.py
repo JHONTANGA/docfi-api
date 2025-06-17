@@ -11,6 +11,8 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from apps.usuarios.permissions import IsDesktop, IsSoporte
+from apps.auditoria.middleware.auditoria_user import set_current_user
+from drf_yasg.utils import swagger_auto_schema
 
 # Create your views here.
 class TicketView(ModelViewSet):
@@ -97,9 +99,11 @@ def obtenerTicketID(request, idTicket):
     }, status=status.HTTP_200_OK)
 
 # Vista para crear un Ticket
+@swagger_auto_schema(method='post',request_body=CrearTicketSerializer)
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])    
 def CrearTicketView(request, **kwargs):
+    set_current_user(request.user)
     serializer = CrearTicketSerializer(data=request.data)
     if serializer.is_valid():
         serializer.save(estado='Espera')
@@ -113,7 +117,8 @@ def CrearTicketView(request, **kwargs):
 
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated, IsDesktop])
-def cambiarEstadoTicketView(self, **kwargs):
+def cambiarEstadoTicketView(request, **kwargs):
+    set_current_user(request.user)
     # Obtener Argumentos de la petición
     idTicket = kwargs.get('idTicket')
     estado = kwargs.get('estado')
@@ -144,6 +149,7 @@ def cambiarEstadoTicketView(self, **kwargs):
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated, IsSoporte])
 def usuarioAsignadoTicketView(request, **kwargs):
+    set_current_user(request.user)    
     # Obtener Argumentos de la petición
     idTicket = kwargs.get('idTicket')
     try:
