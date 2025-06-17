@@ -110,7 +110,7 @@ DBHOST="host"
 DBPORT="1234"
 EMAIL_HOST_USER="uncorreo@correo.com"
 EMAIL_HOST_PASSWORD="XYZXYZXYZXYZ
-
+```
 El lider de equipo proveerá el archivo con los datos reales.
 
 Este archivo debe ponerse en la misma carpeta donde se ubica el archivo settings.py
