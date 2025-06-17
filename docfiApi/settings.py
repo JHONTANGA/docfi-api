@@ -38,6 +38,7 @@ DEBUG = True
 
 ALLOWED_HOSTS = [
     "127.0.0.1",
+    "18.118.226.196", #aws
     ".ngrok-free.app"
 ]
 
