@@ -138,8 +138,6 @@ def listadoReportesAdminView(request, **kwargs):
 
 
 
-
-# Obtener listado general de reportes
 # Obtener listado general de reportes
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
@@ -204,10 +202,77 @@ def listadoReportesView(request, **kwargs):
         'data': reportes_con_documento,
         'count': paginator.count,
         'numpages': paginator.num_pages,
-        'nextlink': f'reporte/listado/?numero_documento={numdoc}&page={nextPage}',
-        'prevlink': f'reporte/listado/?numero_documento={numdoc}&page={previousPage}'
+        'nextlink': f'/reporte/listado/?numero_documento={numdoc}&page={nextPage}',
+        'prevlink': f'/reporte/listado/?numero_documento={numdoc}&page={previousPage}'
     })
 
+# Obtener listado de reportes del usuario con sesión iniciada
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def listadoMisReportesView(request, **kwargs):
+    data = []
+    nextPage = 1
+    previousPage = 1
+    numdoc = request.GET.get('numero_documento', '')
+
+    if numdoc == '':
+        reporte = Reporte.objects.filter(id_usuario=request.user.id)
+    else:
+        documentos = Documento.objects.filter(numero_documento__icontains=numdoc)
+        documento_ids = [documento.id for documento in documentos]
+        reporte = Reporte.objects.filter(id_usuario=request.user.id, id_documento__in=documento_ids)
+
+    # Paginación
+    page = request.GET.get('page', 1)
+    paginator = Paginator(reporte, 10)
+    try:
+        data = paginator.page(page)
+    except PageNotAnInteger:
+        data = paginator.page(1)
+    except EmptyPage:
+        data = paginator.page(paginator.num_pages)
+
+    reportes_con_documento = []
+
+    for r in data:
+        documento_obj = r.id_documento
+        numero_doc = documento_obj.numero_documento
+        longitud = len(numero_doc)
+
+        if longitud > 3:
+            documento_censurado = '*' * (longitud - 3) + numero_doc[-3:]
+        else:
+            documento_censurado = numero_doc
+
+        # Construir URL absoluta de la imagen
+        if documento_obj.foto_documento:
+            foto_url = request.build_absolute_uri(documento_obj.foto_documento.url)
+        else:
+            foto_url = None
+
+        documento_data = {
+            'tipo_documento': documento_obj.tipo_documento,
+            'numero_documento': documento_censurado,
+            'nombre_propietario': documento_obj.nombre_propietario,
+            'foto_documento': foto_url
+        }
+
+        reporte_data = ReporteSerializer(r, context={'request': request}).data
+        reporte_data['documento'] = documento_data
+        reportes_con_documento.append(reporte_data)
+
+    if data.has_next():
+        nextPage = data.next_page_number()
+    if data.has_previous():
+        previousPage = data.previous_page_number()
+
+    return Response({
+        'data': reportes_con_documento,
+        'count': paginator.count,
+        'numpages': paginator.num_pages,
+        'nextlink': f'/reporte/mis-reportes/?numero_documento={numdoc}&page={nextPage}',
+        'prevlink': f'/reporte/mis-reportes/?numero_documento={numdoc}&page={previousPage}'
+    })
 
 
 # Obtener reporte individual con id

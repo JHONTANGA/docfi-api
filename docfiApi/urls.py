@@ -28,7 +28,7 @@ from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView,
 from routers.documentosRouter import documento_router
 # Imports Reportes
 #from routers.reportesRouter import reporte_router
-from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, obtenerReporteAdminView,listadoReportesView, listadoReportesAdminView, CrearReporteView, actualizarReporteView
+from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, obtenerReporteAdminView, listadoReportesView, listadoMisReportesView, listadoReportesAdminView, CrearReporteView, actualizarReporteView
 # Imports pqrs
 from routers.pqrsRouter import pqrs_router 
 from apps.pqrs.views import listadoPqrsView, listadoPqrsAdminView, obtenerPqrsID, CrearPqrsView, cambiarEstadoPqrsView, usuarioAsignadoPqrsView
@@ -60,6 +60,7 @@ reporte_patterns = [
     path('<int:idReporte>/', obtenerReporteView, name='obtener-reporte'),
     path('admin/<int:idReporte>/', obtenerReporteAdminView, name='obtener-reporte-Admin'),
     path('listado/', listadoReportesView, name='listado-reportes'),
+    path('mis-reportes/', listadoMisReportesView, name='listado-mis-reportes'),
     path('crear/', CrearReporteView, name='crear-reporte'),
     path('actualizar/<int:idReporte>/', actualizarReporteView, name='actualizar-reporte'),
     path('estado/<int:idReporte>/<str:estado>/', cambiarEstadoReporteView, name='cambiar-estado-reporte'),
