@@ -378,6 +378,7 @@ def CrearReporteView(request, **kwargs):
                 'tipo_documento': serializer.validated_data.pop('tipo_documento'),
                 'foto_documento': serializer.validated_data.pop('foto_documento', None),
                 'nombre_propietario': serializer.validated_data.pop('nombre_propietario'),
+                'fecha_expedicion': serializer.validated_data.pop('fecha_expedicion')
             }
 
             # Obtener o crear el documento con los datos recibidos en la petición
