@@ -148,8 +148,6 @@ urlpatterns = [
     path('api/auditoria/', include((auditorias_patterns, 'auditorias'))),
     #2fa
     #path('api/2fa/', include((dosfa_patterns, 'dosfa')))
-
-
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
