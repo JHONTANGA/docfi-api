@@ -1,17 +1,61 @@
-	.env
+# Entornos virtuales
 env/
-/env/
+.env/
+venv/
+.venv/
+
+# Archivos de entorno
+*.env
+*.local
+
+# Python compilado
 __pycache__/
-/docfiApi/.env
+*.py[cod]
+
+# Migraciones
 /apps/usuarios/migrations/*
 /apps/reportes/migrations/*
 /apps/documentos/migrations/*
+/apps/auditoria/migrations/*
+/apps/ticket/migrations/*
+/apps/pqrs/migrations/*
+
+# Caché de Python por app
 /apps/usuarios/__pycache__/
 /apps/reportes/__pycache__/
 /apps/documentos/__pycache__/
 /apps/pqrs/__pycache__/
 /apps/ticket/__pycache__/
+/apps/metricas/__pycache__/
+/apps/auditoria/__pycache__/
 /docfiapi/__pycache__/
-ngrok.exe
+
+# Archivos de medios
 /media/documentos/
 /media/tickets/
+
+# Archivos de certificados SSL
+*.pem
+
+# Logs
+nohup.out
+/docfiApi/nohup.out
+*.log
+*.bak
+
+# Archivos temporales
+*.swp
+*.swo
+*.tmp
+*~
+.DS_Store
+
+# Ejecutables y herramientas externas
+ngrok.exe
+
+# Sistema de archivos
+.idea/
+.vscode/
+
+# Static (generar con manage.py collectstatic)
+/static/
