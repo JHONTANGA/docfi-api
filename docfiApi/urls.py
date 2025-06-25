@@ -23,12 +23,12 @@ from django.urls import re_path
 from rest_framework import permissions
 
 # Imports usuarios | sesiones
-from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView,actualizarPerfilView,EnviarCodigoVerificacionView,VerificarCodigoVerificacionView,VerificacionFinalAPIView,VerificacionFinalAdminAPIView
+from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView,actualizarPerfilView,EnviarCodigoVerificacionView,VerificarCodigoVerificacionView,VerificacionFinalAPIView,VerificacionFinalAdminAPIView,CambiarContraView,RecuperarContraView
 # Imports documentos
 from routers.documentosRouter import documento_router
 # Imports Reportes
 #from routers.reportesRouter import reporte_router
-from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, obtenerReporteAdminView,listadoReportesView, listadoReportesAdminView, CrearReporteView, actualizarReporteView
+from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, obtenerReporteAdminView, listadoReportesView, listadoMisReportesView, listadoReportesAdminView, CrearReporteView, actualizarReporteView
 # Imports pqrs
 from routers.pqrsRouter import pqrs_router 
 from apps.pqrs.views import listadoPqrsView, listadoPqrsAdminView, obtenerPqrsID, CrearPqrsView, cambiarEstadoPqrsView, usuarioAsignadoPqrsView
@@ -52,6 +52,8 @@ usuario_patterns = [
     path('desactivar/<int:idUsuario>/', desactivarUsuarioView, name='desactivar-usuario'),
     path('rol/<int:idUsuario>/<str:rol>/', cambiarRolUsuarioView, name='rol-usuario'),
     path('actualizar/<int:idUsuario>/', actualizarUsuarioView, name='actualizar-usuario'),
+    path('cambiar-contra/', CambiarContraView.as_view(), name='cambiar-contraseña'),
+    path('recuperar-contra/', RecuperarContraView.as_view(), name='recuperar-contraseña'),
     path('perfil/actualizar/<int:idUsuario>/', actualizarPerfilView, name='actualizar-perfil'),
 ]
 
@@ -60,6 +62,7 @@ reporte_patterns = [
     path('<int:idReporte>/', obtenerReporteView, name='obtener-reporte'),
     path('admin/<int:idReporte>/', obtenerReporteAdminView, name='obtener-reporte-Admin'),
     path('listado/', listadoReportesView, name='listado-reportes'),
+    path('mis-reportes/', listadoMisReportesView, name='listado-mis-reportes'),
     path('crear/', CrearReporteView, name='crear-reporte'),
     path('actualizar/<int:idReporte>/', actualizarReporteView, name='actualizar-reporte'),
     path('estado/<int:idReporte>/<str:estado>/', cambiarEstadoReporteView, name='cambiar-estado-reporte'),
@@ -148,8 +151,6 @@ urlpatterns = [
     path('api/auditoria/', include((auditorias_patterns, 'auditorias'))),
     #2fa
     #path('api/2fa/', include((dosfa_patterns, 'dosfa')))
-
-
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

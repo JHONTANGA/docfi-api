@@ -114,7 +114,7 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': DBNAME,  # Nombre de la base de datos
-        'USER': DBUSER,  # Nombre de usuario de la base de datos
+        'USER': DBUSER,  # Nomfbre de usuario de la base de datos
         'PASSWORD': DBPASSWORD,  # Contraseña de la base de datos
         'HOST': DBHOST,  # Host de la base de datos
         'PORT': DBPORT,  # Puerto de la base de datos

@@ -11,13 +11,26 @@ class ReporteSerializer(ModelSerializer):
 class CrearReporteSerializer(ModelSerializer):
     numero_documento = serializers.CharField(write_only=True, required=True)
     tipo_documento = serializers.CharField(write_only=True, required=True)
-    foto_documento = serializers.CharField(write_only=True, required=False, allow_null=True, allow_blank=True)
+    foto_documento = serializers.ImageField(write_only=True, required=False, allow_null=True)  # <- CAMBIADO
     nombre_propietario = serializers.CharField(write_only=True, required=True)
+    fecha_expedicion = serializers.CharField(write_only=True, required=True)
     id_documento = serializers.PrimaryKeyRelatedField(read_only=True)
 
     class Meta:
         model = Reporte
-        fields = ['fecha_reporte','ubicacion_perdida','id_usuario','detalle_reporte','id_documento','estado','numero_documento','tipo_documento','foto_documento','nombre_propietario']
+        fields = [
+            'fecha_reporte',
+            'ubicacion_perdida',
+            'id_usuario',
+            'detalle_reporte',
+            'id_documento',
+            'estado',
+            'numero_documento',
+            'tipo_documento',
+            'foto_documento',
+            'nombre_propietario',
+            'fecha_expedicion'
+        ]
 
 class CambiarEstadoReporteSerializer(ModelSerializer):
     class Meta:
