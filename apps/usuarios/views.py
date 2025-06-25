@@ -4,11 +4,12 @@ from rest_framework import status
 from django.contrib.auth import authenticate,get_user_model
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.db.models import Q
+from django.utils.crypto import get_random_string
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated, IsAdminUser
-from apps.usuarios.serializers import CambiarContraSerializer, LoginSerializer, UsuarioRegisterSerializer, UsuarioListadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer,ActualizarPerfilSerializer,EnviarCodigoSerializer
+from rest_framework.permissions import IsAuthenticated, IsAdminUser, AllowAny
+from apps.usuarios.serializers import CambiarContraSerializer, RecuperarContraSerializer, LoginSerializer, UsuarioRegisterSerializer, UsuarioListadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer,ActualizarPerfilSerializer,EnviarCodigoSerializer
 from apps.usuarios.models import Usuario,EmailVerification
 from apps.usuarios.permissions import IsAdmin, IsSoporte, IsDesktop,IsAdmins
 from apps.auditoria.middleware.auditoria_user import set_current_user
@@ -444,5 +445,47 @@ class CambiarContraView(APIView):
             user.set_password(serializer.validated_data['new_password'])
             user.save()
             return Response({"detail": "Contraseña actualizada correctamente."}, status=status.HTTP_200_OK)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+class RecuperarContraView(APIView):
+    permission_classes = [AllowAny]  # No requiere autenticación
+
+    @swagger_auto_schema(request_body=RecuperarContraSerializer)
+    def post(self, request):
+        User = get_user_model()
+        serializer = RecuperarContraSerializer(data=request.data)
+
+        if serializer.is_valid():
+            email = serializer.validated_data['email']
+            try:
+                user = User.objects.get(email=email)
+            except User.DoesNotExist:
+                # No revelar si el correo está registrado o no (seguridad)
+                return Response({
+                    "detail": "Si el correo está registrado, se enviará una nueva contraseña."
+                }, status=status.HTTP_200_OK)
+
+            # Generar una contraseña aleatoria segura
+            new_password = get_random_string(length=10)
+            user.set_password(new_password)
+            user.save()
+
+            try:
+                user.email_user(
+                    subject="Recuperación de contraseña",
+                    message=f"Hola {user.username},\n\n"
+                            f"Tu nueva contraseña es: {new_password}\n\n"
+                            "Por seguridad, cámbiala después de iniciar sesión.\n\n"
+                            "Si no solicitaste este cambio, por favor contacta al soporte."
+                )
+                return Response({
+                    "detail": "Se ha enviado un correo con tu nueva contraseña si el correo está registrado."
+                }, status=status.HTTP_200_OK)
+            except Exception as e:
+                return Response({
+                    "detail": "La contraseña fue restablecida, pero falló el envío del correo.",
+                    "error": str(e)
+                }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

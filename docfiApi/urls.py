@@ -23,7 +23,7 @@ from django.urls import re_path
 from rest_framework import permissions
 
 # Imports usuarios | sesiones
-from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView,actualizarPerfilView,EnviarCodigoVerificacionView,VerificarCodigoVerificacionView,VerificacionFinalAPIView,VerificacionFinalAdminAPIView, CambiarContraView
+from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView,actualizarPerfilView,EnviarCodigoVerificacionView,VerificarCodigoVerificacionView,VerificacionFinalAPIView,VerificacionFinalAdminAPIView,CambiarContraView,RecuperarContraView
 # Imports documentos
 from routers.documentosRouter import documento_router
 # Imports Reportes
@@ -53,6 +53,7 @@ usuario_patterns = [
     path('rol/<int:idUsuario>/<str:rol>/', cambiarRolUsuarioView, name='rol-usuario'),
     path('actualizar/<int:idUsuario>/', actualizarUsuarioView, name='actualizar-usuario'),
     path('cambiar-contra/', CambiarContraView.as_view(), name='cambiar-contraseña'),
+    path('recuperar-contra/', RecuperarContraView.as_view(), name='recuperar-contraseña'),
     path('perfil/actualizar/<int:idUsuario>/', actualizarPerfilView, name='actualizar-perfil'),
 ]
 
@@ -150,8 +151,6 @@ urlpatterns = [
     path('api/auditoria/', include((auditorias_patterns, 'auditorias'))),
     #2fa
     #path('api/2fa/', include((dosfa_patterns, 'dosfa')))
-
-
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

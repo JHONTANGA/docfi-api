@@ -88,3 +88,5 @@ class CambiarContraSerializer(serializers.Serializer):
             raise serializers.ValidationError({"new_password": "La nueva contraseña no puede ser igual a la anterior."})
 
         return attrs
+class RecuperarContraSerializer(serializers.Serializer):
+    email = serializers.EmailField()
