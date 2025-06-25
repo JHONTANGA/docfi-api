@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from apps.usuarios.models import Usuario
+from django.contrib.auth.password_validation import validate_password
 
 class LoginSerializer(serializers.Serializer):
     username = serializers.CharField(required=True)
@@ -53,6 +54,11 @@ class ActualizarUsuarioSerializer(serializers.ModelSerializer):
         model = Usuario
         fields = ['first_name', 'last_name', 'telefono', 'direccion', 'email']
 
+class ActualizarPerfilSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Usuario
+        fields = ['telefono', 'direccion', 'email']
+
 class UsuarioListadoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Usuario
@@ -66,3 +72,19 @@ class EnviarCodigoSerializer(serializers.Serializer):
         if not Usuario.objects.filter(email=value).exists():
             raise serializers.ValidationError("No existe un usuario con ese correo.")
         return value
+    
+class CambiarContraSerializer(serializers.Serializer):
+    old_password = serializers.CharField(required=True)
+    new_password = serializers.CharField(required=True, validators=[validate_password])
+    confirm_password = serializers.CharField(required=True)
+
+    def validate(self, attrs):
+        user = self.context['request'].user  # Accede al usuario desde el contexto
+
+        if attrs['new_password'] != attrs['confirm_password']:
+            raise serializers.ValidationError({"confirm_password": "Las contraseñas no coinciden."})
+
+        if user.check_password(attrs['new_password']):
+            raise serializers.ValidationError({"new_password": "La nueva contraseña no puede ser igual a la anterior."})
+
+        return attrs

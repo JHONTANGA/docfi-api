@@ -23,15 +23,15 @@ from django.urls import re_path
 from rest_framework import permissions
 
 # Imports usuarios | sesiones
-from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView,EnviarCodigoVerificacionView,VerificarCodigoVerificacionView,VerificacionFinalAPIView,VerificacionFinalAdminAPIView
+from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView,actualizarPerfilView,EnviarCodigoVerificacionView,VerificarCodigoVerificacionView,VerificacionFinalAPIView,VerificacionFinalAdminAPIView,CambiarContraView
 # Imports documentos
 from routers.documentosRouter import documento_router
 # Imports Reportes
 #from routers.reportesRouter import reporte_router
-from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, obtenerReporteAdminView,listadoReportesView, listadoReportesAdminView, CrearReporteView, actualizarReporteView
+from apps.reportes.views import cambiarEstadoReporteView, obtenerReporteView, obtenerReporteAdminView, listadoReportesView, listadoMisReportesView, listadoReportesAdminView, CrearReporteView, actualizarReporteView
 # Imports pqrs
 from routers.pqrsRouter import pqrs_router 
-from apps.pqrs.views import listadoPqrsAdminView, obtenerPqrsID, CrearPqrsView, cambiarEstadoPqrsView, usuarioAsignadoPqrsView
+from apps.pqrs.views import listadoPqrsView, listadoPqrsAdminView, obtenerPqrsID, CrearPqrsView, cambiarEstadoPqrsView, usuarioAsignadoPqrsView
 # Imports ticket
 from routers.ticketRouter import ticket_router 
 from apps.ticket.views import listadoTicketsAdminView, obtenerTicketID, CrearTicketView, cambiarEstadoTicketView, usuarioAsignadoTicketView
@@ -52,6 +52,8 @@ usuario_patterns = [
     path('desactivar/<int:idUsuario>/', desactivarUsuarioView, name='desactivar-usuario'),
     path('rol/<int:idUsuario>/<str:rol>/', cambiarRolUsuarioView, name='rol-usuario'),
     path('actualizar/<int:idUsuario>/', actualizarUsuarioView, name='actualizar-usuario'),
+    path('cambiar-contra/', CambiarContraView.as_view(), name='cambiar-contraseña'),
+    path('perfil/actualizar/<int:idUsuario>/', actualizarPerfilView, name='actualizar-perfil'),
 ]
 
 # Sub-Rutas de reportes 
@@ -59,6 +61,7 @@ reporte_patterns = [
     path('<int:idReporte>/', obtenerReporteView, name='obtener-reporte'),
     path('admin/<int:idReporte>/', obtenerReporteAdminView, name='obtener-reporte-Admin'),
     path('listado/', listadoReportesView, name='listado-reportes'),
+    path('mis-reportes/', listadoMisReportesView, name='listado-mis-reportes'),
     path('crear/', CrearReporteView, name='crear-reporte'),
     path('actualizar/<int:idReporte>/', actualizarReporteView, name='actualizar-reporte'),
     path('estado/<int:idReporte>/<str:estado>/', cambiarEstadoReporteView, name='cambiar-estado-reporte'),
@@ -68,7 +71,6 @@ reporte_patterns = [
 # Sub-Rutas de Tickets
 ticket_patterns = [
     path('<int:idTicket>/', obtenerTicketID, name='obtener-ticket'),
-    #path('listado/', listadoTicketsView, name='listado-tickets'),
     path('crear/', CrearTicketView, name='crear-ticket'),
     path('estado/<int:idTicket>/<str:estado>/', cambiarEstadoTicketView, name='cambiar-estado-reporte'),
     path('tomar/<int:idTicket>/', usuarioAsignadoTicketView, name='tomar-ticket'),
@@ -78,10 +80,10 @@ ticket_patterns = [
 # Sub-Rutas de PQRS
 pqrs_patterns = [
     path('<int:idPqrs>/', obtenerPqrsID, name='obtener-pqrs'),
-    #path('listado/', listadoPqrsView, name='listado-pqrs'),
     path('crear/', CrearPqrsView, name='crear-pqrs'),
     path('estado/<int:idPqrs>/<str:estado>/', cambiarEstadoPqrsView, name='cambiar-estado-reporte'),
     path('tomar/<int:idPqrs>/', usuarioAsignadoPqrsView, name='tomar-pqrs'),
+    path('listado/', listadoPqrsView, name='listado-pqrs'),
     path('admin/listado/', listadoPqrsAdminView, name='listado-pqrs-admin'),
 ]
 

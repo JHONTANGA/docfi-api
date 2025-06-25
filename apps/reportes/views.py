@@ -7,8 +7,9 @@ from apps.documentos.models import Documento
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from rest_framework.views import APIView
-from rest_framework.decorators import permission_classes, api_view
+from rest_framework.decorators import permission_classes, api_view, parser_classes
 from rest_framework.response import Response
+from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework import status
 from apps.usuarios.permissions import IsAdmin
 from apps.auditoria.middleware.auditoria_user import set_current_user
@@ -138,8 +139,6 @@ def listadoReportesAdminView(request, **kwargs):
 
 
 
-
-# Obtener listado general de reportes
 # Obtener listado general de reportes
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
@@ -204,10 +203,77 @@ def listadoReportesView(request, **kwargs):
         'data': reportes_con_documento,
         'count': paginator.count,
         'numpages': paginator.num_pages,
-        'nextlink': f'reporte/listado/?numero_documento={numdoc}&page={nextPage}',
-        'prevlink': f'reporte/listado/?numero_documento={numdoc}&page={previousPage}'
+        'nextlink': f'/reporte/listado/?numero_documento={numdoc}&page={nextPage}',
+        'prevlink': f'/reporte/listado/?numero_documento={numdoc}&page={previousPage}'
     })
 
+# Obtener listado de reportes del usuario con sesión iniciada
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def listadoMisReportesView(request, **kwargs):
+    data = []
+    nextPage = 1
+    previousPage = 1
+    numdoc = request.GET.get('numero_documento', '')
+
+    if numdoc == '':
+        reporte = Reporte.objects.filter(id_usuario=request.user.id)
+    else:
+        documentos = Documento.objects.filter(numero_documento__icontains=numdoc)
+        documento_ids = [documento.id for documento in documentos]
+        reporte = Reporte.objects.filter(id_usuario=request.user.id, id_documento__in=documento_ids)
+
+    # Paginación
+    page = request.GET.get('page', 1)
+    paginator = Paginator(reporte, 10)
+    try:
+        data = paginator.page(page)
+    except PageNotAnInteger:
+        data = paginator.page(1)
+    except EmptyPage:
+        data = paginator.page(paginator.num_pages)
+
+    reportes_con_documento = []
+
+    for r in data:
+        documento_obj = r.id_documento
+        numero_doc = documento_obj.numero_documento
+        longitud = len(numero_doc)
+
+        if longitud > 3:
+            documento_censurado = '*' * (longitud - 3) + numero_doc[-3:]
+        else:
+            documento_censurado = numero_doc
+
+        # Construir URL absoluta de la imagen
+        if documento_obj.foto_documento:
+            foto_url = request.build_absolute_uri(documento_obj.foto_documento.url)
+        else:
+            foto_url = None
+
+        documento_data = {
+            'tipo_documento': documento_obj.tipo_documento,
+            'numero_documento': documento_censurado,
+            'nombre_propietario': documento_obj.nombre_propietario,
+            'foto_documento': foto_url
+        }
+
+        reporte_data = ReporteSerializer(r, context={'request': request}).data
+        reporte_data['documento'] = documento_data
+        reportes_con_documento.append(reporte_data)
+
+    if data.has_next():
+        nextPage = data.next_page_number()
+    if data.has_previous():
+        previousPage = data.previous_page_number()
+
+    return Response({
+        'data': reportes_con_documento,
+        'count': paginator.count,
+        'numpages': paginator.num_pages,
+        'nextlink': f'/reporte/mis-reportes/?numero_documento={numdoc}&page={nextPage}',
+        'prevlink': f'/reporte/mis-reportes/?numero_documento={numdoc}&page={previousPage}'
+    })
 
 
 # Obtener reporte individual con id
@@ -296,11 +362,12 @@ def actualizarReporteView(request,**kwargs):
         serializer.save()
         return Response({"message": "Datos del reporte actualizados"},status=status.HTTP_200_OK)
     return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
-
+'''
 # Vista para crear un Reporte
 @swagger_auto_schema(method='post',request_body=CrearReporteSerializer)    
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@parser_classes([MultiPartParser, FormParser])
 def CrearReporteView(request, **kwargs):
     serializer = CrearReporteSerializer(data=request.data)
     set_current_user(request.user)    
@@ -313,6 +380,7 @@ def CrearReporteView(request, **kwargs):
                 'tipo_documento': serializer.validated_data.pop('tipo_documento'),
                 'foto_documento': serializer.validated_data.pop('foto_documento', None),
                 'nombre_propietario': serializer.validated_data.pop('nombre_propietario'),
+                'fecha_expedicion': serializer.validated_data.pop('fecha_expedicion')
             }
 
             # Obtener o crear el documento con los datos recibidos en la petición
@@ -326,6 +394,46 @@ def CrearReporteView(request, **kwargs):
             serializer.save(id_documento=documento)
 
             return Response({"message": "Reporte creado exitosamente.", "id_documento": documento.id}, status=status.HTTP_201_CREATED)
+
+        except Exception as e:
+            return Response({"error": f"Error al crear el reporte: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST)
+
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+'''
+@swagger_auto_schema(method='post', request_body=CrearReporteSerializer)
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@parser_classes([MultiPartParser, FormParser])
+def CrearReporteView(request):
+    serializer = CrearReporteSerializer(data=request.data)
+    set_current_user(request.user)
+
+    if serializer.is_valid():
+        try:
+            documento_data = {
+                'numero_documento': serializer.validated_data.pop('numero_documento'),
+                'tipo_documento': serializer.validated_data.pop('tipo_documento'),
+                'foto_documento': serializer.validated_data.pop('foto_documento', None),
+                'nombre_propietario': serializer.validated_data.pop('nombre_propietario'),
+                'fecha_expedicion': serializer.validated_data.pop('fecha_expedicion'),
+            }
+
+            documento, created = Documento.objects.get_or_create(
+                numero_documento=documento_data['numero_documento'],
+                tipo_documento=documento_data['tipo_documento'],
+                defaults=documento_data
+            )
+
+            # Si el documento ya existe pero no tiene foto, actualizarla si se recibe
+            if not created and documento.foto_documento is None and documento_data['foto_documento']:
+                documento.foto_documento = documento_data['foto_documento']
+                documento.save()
+
+            serializer.save(id_documento=documento)
+            return Response({
+                "message": "Reporte creado exitosamente.",
+                "id_documento": documento.id
+            }, status=status.HTTP_201_CREATED)
 
         except Exception as e:
             return Response({"error": f"Error al crear el reporte: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST)

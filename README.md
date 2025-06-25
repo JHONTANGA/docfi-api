@@ -159,7 +159,36 @@ pip install -U drf-yasg
 ```
 ### 5. Migraciones
 Una vez todo se encuentre configurado será posible ejecutar migraciones, las cuales generarán la base de datos y permitirán el funcionamiento del api.
-#### 5.1 Generar migraciones
+#### 5.1.1 ERROR DE TABLA AUDITORIA
+IMPORTANTE: se debe comentar un fragmento de codigo ubicado en apps/auditoria/signals.py
+para comentarlo se debe poner ''' antes y despues del codigo como se muestra en el siguiente ejemplo:
+```python
+'''
+@receiver(post_save)
+def registrar_creacion_actualizacion(sender, instance, created, **kwargs):
+    if sender.__name__ == "Auditoria":
+        return
+
+    Auditoria = get_auditoria_model()
+    if Auditoria is None:
+        # manejando las mimgraciones 
+        return
+
+    usuario_actual = get_current_user()
+    if isinstance(usuario_actual, AnonymousUser) or usuario_actual is None:
+        usuario_actual = None
+
+    Auditoria.objects.create(
+        usuario=usuario_actual,
+        accion='creado' if created else 'modificado',
+        modelo_afectado=sender.__name__,
+        id_objeto=instance.pk,
+        datos=convertir_a_json_serializable(model_to_dict(instance))
+    )
+'''
+```
+UNA VEZ comentado, seguir con el proceso, en este punto la base de datos debe estar creada y en blanco.
+#### 5.1.2 Generar migraciones
 Para generar migraciones se debe acceder al terminal y ejecutar los siguientes comandos en la carpeta donde se encuentra el archivo manage.py (carpeta raiz), lo que se hace es generar las migraciones por cada uno de los modulos del api.
 ```bash
 python manage.py makemigrations auditoria
@@ -170,11 +199,14 @@ python manage.py makemigrations reportes
 python manage.py makemigrations ticket
 python manage.py makemigrations usuarios
 ```
-#### 5.1 Aplicar las migraciones
-Una vez se confirme que las migraciones se generaron es posible aplicarlas, al aplicar las migraciones se generará la base de datos con los ajustes establecidos en los modelos de cada modulo del proyecto, para hacerlo se debe ejecutar el siguiente comando en la misma carpeta:
+#### 5.2.1 Aplicar las migraciones
+Una vez se confirme que las migraciones se generaron es posible aplicarlas, al aplicar las migraciones se generará la base de datos con los ajustes establecidos en los modelos de cada modulo del proyecto.
+
 ```bash
 python manage.py migrate
 ```
+#### 5.2.2 Descomentar signal
+Una vez las migraciones hayan sido exitosas, se debe contar con 18 tablas, si todo salió bien, ya se debe descomentar el fragmento de codigo (quitando los ''')
 ### 6. Ejecución
 Una vez el proyecto esté listo, se debe ejecutar el siguiente comando para iniciar el servidor de desarrollo:
 ```bash

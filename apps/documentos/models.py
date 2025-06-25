@@ -18,3 +18,10 @@ class Documento(models.Model):
         null=True,
         blank=True,
     )
+    fecha_expedicion=models.DateField(
+        null=False,
+        verbose_name='Fecha de expedición'
+    )
+
+
+    

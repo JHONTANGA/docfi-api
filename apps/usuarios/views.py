@@ -8,7 +8,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
-from apps.usuarios.serializers import LoginSerializer, UsuarioRegisterSerializer, UsuarioListadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer,EnviarCodigoSerializer
+from apps.usuarios.serializers import CambiarContraSerializer, LoginSerializer, UsuarioRegisterSerializer, UsuarioListadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer,ActualizarPerfilSerializer,EnviarCodigoSerializer
 from apps.usuarios.models import Usuario,EmailVerification
 from apps.usuarios.permissions import IsAdmin, IsSoporte, IsDesktop,IsAdmins
 from apps.auditoria.middleware.auditoria_user import set_current_user
@@ -176,10 +176,6 @@ class VerificacionFinalAdminAPIView(APIView):
             "access": str(refresh.access_token)
         })
 
-
-#mondongo
-
-
 # Vista para registro general de nuevos usuarios      
 class RegisterAPIView(APIView):
     @swagger_auto_schema(request_body=UsuarioRegisterSerializer)
@@ -188,6 +184,7 @@ class RegisterAPIView(APIView):
         if serializer.is_valid():
             serializer.save()
             return Response({"message": "Usuario registrado exitosamente."}, status=status.HTTP_201_CREATED)
+        print("Errores del serializer:", serializer.errors) 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 # Obtener Información De la cuenta autenticada  
@@ -347,7 +344,7 @@ def cambiarRolUsuarioView(request, **kwargs):
 
 # Vista para actualizar información basica de un usuario
 @api_view(['PATCH'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, IsAdmin])
 def actualizarUsuarioView(request, **kwargs):
     set_current_user(request.user)    
     # Obtener Argumentos de la petición
@@ -364,6 +361,29 @@ def actualizarUsuarioView(request, **kwargs):
     if serializer.is_valid():
         serializer.save()
         return Response({"message": "Datos del usuario actualizados"},status=status.HTTP_200_OK)
+            
+    return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+
+
+# Vista para actualizar información de contacto de un usuario
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def actualizarPerfilView(request, **kwargs):
+    set_current_user(request.user)    
+    # Obtener Argumentos de la petición
+    idUsuario = request.user.id
+
+    # Consultar usuario
+    try:
+        usuario = Usuario.objects.get(id=idUsuario)
+    except Usuario.DoesNotExist:
+        return Response({"detail": "No se ha encontrado un usuario con este id"},status=status.HTTP_404_NOT_FOUND)
+    
+    serializer = ActualizarPerfilSerializer(usuario, data=request.data, partial=True)
+    
+    if serializer.is_valid():
+        serializer.save()
+        return Response({"message": "Datos de contacto actualizados"},status=status.HTTP_200_OK)
             
     return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
 
@@ -408,3 +428,42 @@ class VerificarCodigoVerificacionView(APIView):
                 return Response({"error": "El código ha expirado."}, status=status.HTTP_400_BAD_REQUEST)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+class CambiarContraView(APIView):
+        permission_classes = [IsAuthenticated]
+        
+        @swagger_auto_schema(request_body=CambiarContraSerializer)
+        def post(self, request):
+            user = request.user
+            serializer = CambiarContraSerializer(data=request.data, context={'request': request})
+            
+            if serializer.is_valid():
+                if not user.check_password(serializer.validated_data['old_password']):
+                    return Response({"old_password": "La contraseña actual es incorrecta."},
+                                status=status.HTTP_400_BAD_REQUEST)
+                
+                new_password = serializer.validated_data['new_password']
+                user.set_password(new_password)
+                user.save()
+# Enviar correo 
+                try:
+                    user.email_user(
+                        subject="Tu contraseña ha sido actualizada",
+                        message=f"Hola {user.username},\n\nTu nueva contraseña es: {new_password}\n\n"
+                                "Por seguridad, no compartas esta información con nadie.\n\n"
+                                "Si no realizaste este cambio, por favor contacta al soporte técnico inmediatamente."
+                    )
+                    
+                    return Response({
+                        "detail": "Contraseña actualizada correctamente. Se ha enviado un correo con tu nueva contraseña.",
+                        "email": user.email
+                    }, status=status.HTTP_200_OK)
+                
+                except Exception as e:
+                    return Response({
+                        "detail": "Contraseña actualizada pero falló el envío del correo.",
+                        "error": str(e),
+                        "email": user.email
+                    }, status=status.HTTP_200_OK)
+            
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)   
