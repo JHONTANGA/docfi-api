@@ -90,3 +90,6 @@ class CambiarContraSerializer(serializers.Serializer):
         return attrs
 class RecuperarContraSerializer(serializers.Serializer):
     email = serializers.EmailField()
+class ValidarIdentidadFechaSerializer(serializers.Serializer):
+    documento_id = serializers.IntegerField()
+    fecha_expedicion = serializers.DateField()

@@ -1,3 +1,5 @@
+from datetime import datetime
+from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -9,9 +11,11 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser, AllowAny
-from apps.usuarios.serializers import CambiarContraSerializer, RecuperarContraSerializer, LoginSerializer, UsuarioRegisterSerializer, UsuarioListadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer,ActualizarPerfilSerializer,EnviarCodigoSerializer
+from apps.documentos.models import Documento
+from apps.reportes.models import Reporte
+from apps.usuarios.serializers import CambiarContraSerializer, RecuperarContraSerializer, LoginSerializer, UsuarioRegisterSerializer, UsuarioListadoSerializer, CambiarRolUsuarioSerializer, ActualizarUsuarioSerializer,ActualizarPerfilSerializer,EnviarCodigoSerializer, ValidarIdentidadFechaSerializer
 from apps.usuarios.models import Usuario,EmailVerification
-from apps.usuarios.permissions import IsAdmin, IsSoporte, IsDesktop,IsAdmins
+from apps.usuarios.permissions import IsAdmin, IsSoporte, IsDesktop,IsAdmins, IsUser
 from apps.auditoria.middleware.auditoria_user import set_current_user
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
@@ -489,3 +493,37 @@ class RecuperarContraView(APIView):
                 }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+class ValidarIdentidadFechaView(APIView):
+    permission_classes = [IsAuthenticated]
+    @swagger_auto_schema(request_body=ValidarIdentidadFechaSerializer)
+    def post(self, request, *args, **kwargs):
+        documento_id = request.data.get('documento_id')
+        fecha_expedicion = request.data.get('fecha_expedicion')  # formato: YYYY-MM-DD
+
+        if not documento_id or not fecha_expedicion:
+            return Response({'error': 'Parámetros incompletos.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            documento = get_object_or_404(Documento, id=documento_id)
+            fecha_expedicion_input = datetime.strptime(fecha_expedicion, '%Y-%m-%d').date()
+        except ValueError:
+            return Response({'error': 'Formato de fecha incorrecto.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if documento.fecha_expedicion == fecha_expedicion_input:
+            # Buscar el último reporte activo de este documento
+            reporte = Reporte.objects.filter(id_documento=documento, estado='aprobado').order_by('-fecha_reporte').first()
+            if not reporte:
+                return Response({'error': 'No se encontró reporte válido asociado.'}, status=status.HTTP_404_NOT_FOUND)
+
+            usuario = reporte.id_usuario
+            # Puedes limitar qué datos expones con un serializer personalizado
+            data = {
+                'nombre': f'{usuario.first_name} {usuario.last_name}',
+                'telefono': usuario.telefono,
+                #'direccion': usuario.direccion,
+                'email': usuario.email,
+            }
+            return Response(data, status=status.HTTP_200_OK)
+        else:
+            return Response({'error': 'Fecha de expedición incorrecta.'}, status=status.HTTP_403_FORBIDDEN)

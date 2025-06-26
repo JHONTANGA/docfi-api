@@ -23,7 +23,7 @@ from django.urls import re_path
 from rest_framework import permissions
 
 # Imports usuarios | sesiones
-from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView,actualizarPerfilView,EnviarCodigoVerificacionView,VerificarCodigoVerificacionView,VerificacionFinalAPIView,VerificacionFinalAdminAPIView,CambiarContraView,RecuperarContraView
+from apps.usuarios.views import LoginAPIView, LoginAdminAPIView,RegisterAPIView, listadoUsuariosView, obtenerUsuarioID, get_user_data, activarUsuarioView, desactivarUsuarioView, cambiarRolUsuarioView, actualizarUsuarioView,actualizarPerfilView,EnviarCodigoVerificacionView,VerificarCodigoVerificacionView,VerificacionFinalAPIView,VerificacionFinalAdminAPIView,CambiarContraView,RecuperarContraView, ValidarIdentidadFechaView
 # Imports documentos
 from routers.documentosRouter import documento_router
 # Imports Reportes
@@ -34,7 +34,7 @@ from routers.pqrsRouter import pqrs_router
 from apps.pqrs.views import listadoPqrsView, listadoPqrsAdminView, obtenerPqrsID, CrearPqrsView, cambiarEstadoPqrsView, usuarioAsignadoPqrsView
 # Imports ticket
 from routers.ticketRouter import ticket_router 
-from apps.ticket.views import listadoTicketsAdminView, obtenerTicketID, CrearTicketView, cambiarEstadoTicketView, usuarioAsignadoTicketView
+from apps.ticket.views import listadoTicketsAdminView, listadoTicketsView, obtenerTicketID, CrearTicketView, cambiarEstadoTicketView, usuarioAsignadoTicketView
 # Imports Métricas
 from apps.metricas.views import ObtenerMetricasGeneralAdminView
 # Imports auditoria
@@ -54,6 +54,7 @@ usuario_patterns = [
     path('actualizar/<int:idUsuario>/', actualizarUsuarioView, name='actualizar-usuario'),
     path('cambiar-contra/', CambiarContraView.as_view(), name='cambiar-contraseña'),
     path('recuperar-contra/', RecuperarContraView.as_view(), name='recuperar-contraseña'),
+    path('validar-identidad-fecha/', ValidarIdentidadFechaView.as_view(), name='validar-identidad-fecha'),
     path('perfil/actualizar/<int:idUsuario>/', actualizarPerfilView, name='actualizar-perfil'),
 ]
 
@@ -76,6 +77,7 @@ ticket_patterns = [
     path('estado/<int:idTicket>/<str:estado>/', cambiarEstadoTicketView, name='cambiar-estado-reporte'),
     path('tomar/<int:idTicket>/', usuarioAsignadoTicketView, name='tomar-ticket'),
     path('admin/listado/', listadoTicketsAdminView, name='listado-tickets-admin'),
+    path('listado/', listadoTicketsView, name='listado-tickets'),
 ]
 
 # Sub-Rutas de PQRS
