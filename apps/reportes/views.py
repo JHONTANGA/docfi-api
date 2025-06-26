@@ -116,6 +116,7 @@ def listadoReportesAdminView(request, **kwargs):
         documento_data = {
             'tipo_documento': documento.tipo_documento,
             'numero_documento': documento.numero_documento,
+            'fecha_expedicion': documento.fecha_expedicion,
             'nombre_propietario': documento.nombre_propietario,
             'foto_url': foto_url  # Ahora contiene la URL completa
         }
