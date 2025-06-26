@@ -330,6 +330,7 @@ def obtenerReporteAdminView(request, **kwargs):
     documento_data = {
         'tipo_documento': documento.tipo_documento,
         'numero_documento': documento.numero_documento,
+        'fecha_expedicion': documento.fecha_expedicion,
         'nombre_propietario': documento.nombre_propietario,
         'foto_documento': foto_url  # Cambiado a mantener consistencia
     }
