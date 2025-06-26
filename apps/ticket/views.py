@@ -20,7 +20,51 @@ class TicketView(ModelViewSet):
     permission_classes = [IsAuthenticated, IsAdminUser]
     queryset = Ticket.objects.all()
 
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def listadoTicketsView(request, **kwargs):
+    data = []
+    nextPage = 1
+    previousPage = 1
 
+    titulo = request.GET.get('titulo', '')
+    estado = request.GET.get('estado', '').strip()
+
+    # Traer pqrs asignadas al correo del usuario con sesion iniciada
+    ticket = Ticket.objects.filter(correo=request.user.email)
+
+    # Filtrar los pqrs por titulo ingresado en busqueda
+    if titulo:
+        ticket = ticket.filter(titulo__icontains=titulo)
+
+    # Filtrar los pqrs por estado en caso de estar presente
+    if estado:
+        ticket = ticket.filter(estado=estado)
+
+    # Paginación
+    page = request.GET.get('page', 1)
+    paginator = Paginator(ticket, 10)
+    try:
+        data = paginator.page(page)
+    except PageNotAnInteger:
+        data = paginator.page(1)
+    except EmptyPage:
+        data = paginator.page(paginator.num_pages)
+
+    serializer = TicketListadoSerializer(data, context={'request': request}, many=True)
+
+    if data.has_next():
+        nextPage = data.next_page_number()
+    if data.has_previous():
+        previousPage = data.previous_page_number()
+
+    return Response({
+        'data': serializer.data,
+        'count': paginator.count,
+        'numpages': paginator.num_pages,
+        'nextlink': f'ticket/listado/?titulo={titulo}&estado={estado}&page={nextPage}',
+        'prevlink': f'ticket/listado/?titulo={titulo}&estado={estado}&page={previousPage}',
+    })
 # Obtener listado de tickets + busqueda
 @api_view(['GET'])
 # El permiso IsDesktop Valida si es admin o soporte
